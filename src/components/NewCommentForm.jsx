@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
-import { Chip } from '@/design-system/components/core/Chip.jsx';
+import { useRef, useState, useTransition } from 'react';
 import { Textarea } from '@/design-system/components/forms/Textarea.jsx';
 import { Button } from '@/design-system/components/core/Button.jsx';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
@@ -10,30 +9,61 @@ import { compressImage } from '@/lib/imageProcessing';
 import { CardStylePicker } from '@/components/CardStylePicker';
 import { DEFAULT_CARD_STYLE, DEFAULT_CARD_COLOR_BY_STYLE } from '@/lib/quoteFeedCard';
 
+// Un botón del broche de adjuntar, en la esquina del propio cuadro de
+// texto — `variant` "attach" (foto/cita/voz: se suma a este mismo
+// comentario) o "chapter" (pregunta/insignia: otra cosa del capítulo,
+// con su propio panel y su propio guardado — por eso el borde punteado,
+// para que se note la diferencia sin alejarlas del lugar donde ya estás
+// tocando algo).
+function DockedIconButton({ icon, label, active, disabled, variant = 'attach', onClick }) {
+  const isChapter = variant === 'chapter';
+  const base = {
+    width: 28, height: 28, borderRadius: 'var(--radius-round)', display: 'flex', alignItems: 'center',
+    justifyContent: 'center', cursor: disabled ? 'default' : 'pointer', border: '1px solid var(--border-default)',
+    background: 'var(--surface-sunken)', color: 'var(--text-secondary)', flexShrink: 0, opacity: disabled ? 0.4 : 1,
+  };
+  const chapterIdle = { background: 'var(--surface-card)', borderStyle: 'dashed', color: 'var(--text-tertiary)' };
+  const chapterActive = { background: 'var(--surface-card-alt)', borderStyle: 'dashed', borderColor: 'var(--text-primary)', color: 'var(--text-primary)' };
+  const attachActive = { background: 'var(--accent-500)', borderColor: 'var(--accent-500)', color: '#fff' };
+
+  const style = isChapter
+    ? { ...base, ...(active ? chapterActive : chapterIdle) }
+    : { ...base, ...(active ? attachActive : {}) };
+
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} style={style}>
+      <Icon name={icon} size={14} color={style.color} />
+    </button>
+  );
+}
+
 // onPosted: opcional — se llama después de publicar (texto o cita) y de
 // vaciar el formulario.
 //
-// `kind`/`hideKindChips`/`autoOpenPicker`/`showAddPhotoLink` son para
-// cuando quien arma el tipo de publicación es alguien de afuera (el panel
-// de "Agregar" de Tu camino, con sus propias pestañas Cita/Foto·GIF/Voz —
-// "Comentario" no tiene pestaña propia, es la vista por default) — acá el
-// chip Comentario/Cita se esconde y el tipo queda fijo desde el mount. Sin
-// `kind`, el formulario elige su propio tipo con el chip de siempre (como
-// en la pantalla de Comentarios del club). `autoOpenPicker` abre el
-// selector de archivos apenas se monta — la pestaña "Foto/GIF" del panel de
-// Tu camino lo usa para ir directo a elegir, sin un clic de más.
-// `showAddPhotoLink` (default `true`) esconde el botón "Agregar foto o
-// GIF"/"Agregar más" en la vista de texto por default: ya existe la
-// pestaña "Foto/GIF" dedicada a eso, tenerlo repetido ahí solo confundía
-// (mismo criterio que ya sigue `TextOrPhotoTab` en el compositor del
-// Perfil). `hideSpoilerOption` (default `false`) esconde el checkbox
-// "Contiene spoilers" — el panel de "Agregar" de Tu camino lo esconde, ya
-// que ahí se agrega algo puntual y rápido; la pantalla de Comentarios del
-// club lo sigue mostrando igual que siempre.
-export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fixedKind, hideKindChips = false, autoOpenPicker = false, showAddPhotoLink = true, hideSpoilerOption = false }) {
-  const [kind, setKind] = useState(fixedKind ?? 'text');
+// El cuadro de texto es único y nunca se desmonta: antes, cada tipo
+// (Comentario/Cita/Foto·GIF) vivía en una pestaña aparte que reemplazaba
+// todo el formulario al tocarla (`key={activeTab}` en el viejo
+// ChapterComposerTabs) — por eso escribir algo y después ir a agregar
+// una foto lo borraba. Ahora Foto/GIF y Cita son botones en la esquina
+// del propio cuadro (el "broche"): Foto/GIF suma algo a ESTE comentario
+// (ya era así en la base — comment_photos vive aparte de comments);
+// Cita es un toggle — mismo texto, solo cambia cómo se va a ver (tarjeta
+// con estilo/color en vez de texto plano) — nunca lo vacía. Las dos no
+// se combinan (una cita no lleva fotos), así que cada una se apaga
+// mientras la otra está activa, en vez de borrar lo que ya se eligió.
+//
+// `attachIcons`/`chapterIcons`/`panelContent` son para cuando alguien de
+// afuera (ChapterComposerTabs) agrega más botones al mismo broche — Voz
+// (mismo peso visual que Foto/Cita, variant "attach") y Pregunta/Insignia
+// (variant "chapter", con el borde punteado) — y el panel propio que
+// corresponda (VoiceRecorder/ChapterQuestionsManager/ChapterBadgePicker)
+// aparece debajo, en el mismo cuadro, cuando una de esas está activa.
+// Sin ninguno (el formulario suelto que todavía usa ComentariosScreen
+// cuando no viene de un capítulo puntual) el broche se queda solo con
+// Foto/GIF y Cita, nada más.
+export function NewCommentForm({ clubBookId, chapterId, book, onPosted, attachIcons = [], chapterIcons = [], panelContent = null }) {
+  const [kind, setKind] = useState('text'); // 'text' | 'quote'
   const [body, setBody] = useState('');
-  const [isSpoiler, setIsSpoiler] = useState(false);
   const [cardStyle, setCardStyle] = useState(DEFAULT_CARD_STYLE);
   const [cardColor, setCardColor] = useState(DEFAULT_CARD_COLOR_BY_STYLE[DEFAULT_CARD_STYLE]);
   const [error, setError] = useState(null);
@@ -50,13 +80,6 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fi
   const MAX_COMMENT_IMAGES = 6;
   const [images, setImages] = useState([]);
   const imageInputRef = useRef(null);
-
-  // Solo para la pestaña "Foto/GIF" del panel de Tu camino — abre el
-  // selector nativo apenas se monta, un solo clic menos que en "Comentario".
-  useEffect(() => {
-    if (autoOpenPicker) imageInputRef.current?.click();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function handlePickImages(e) {
     const files = Array.from(e.target.files ?? []);
@@ -94,7 +117,6 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fi
     formData.set('clubBookId', clubBookId);
     formData.set('kind', kind);
     if (chapterId) formData.set('chapterId', chapterId);
-    if (isSpoiler) formData.set('isSpoiler', 'on');
     if (kind === 'quote') {
       formData.set('cardStyle', cardStyle);
       formData.set('cardColor', cardColor);
@@ -118,28 +140,55 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fi
           : null
       );
       setBody('');
+      setKind('text');
       clearImages();
       formRef.current?.reset();
       onPosted?.();
     });
   }
 
+  const hasPhotos = images.length > 0;
+  const isQuote = kind === 'quote';
+
   return (
     <form ref={formRef} onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--surface-card)', borderRadius: 'var(--radius-md)', padding: 14, boxShadow: 'var(--shadow-sm)' }}>
-      {!hideKindChips && (
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Chip selected={kind === 'text'} onClick={() => setKind('text')}>Comentario</Chip>
-          <Chip selected={kind === 'quote'} onClick={() => setKind('quote')}>Cita destacada</Chip>
+      <div style={{ position: 'relative' }}>
+        <Textarea
+          name="body"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder={isQuote ? 'Escribe una cita destacada...' : '¿Qué te pareció este tramo del libro?'}
+          rows={3}
+          style={{ paddingBottom: 40 }}
+        />
+        <div style={{ position: 'absolute', bottom: 8, right: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <DockedIconButton
+            icon="image"
+            label="Foto o GIF"
+            active={hasPhotos}
+            disabled={isQuote}
+            onClick={() => imageInputRef.current?.click()}
+          />
+          <DockedIconButton
+            icon="quote"
+            label="Cita destacada"
+            active={isQuote}
+            disabled={hasPhotos}
+            onClick={() => setKind((k) => (k === 'quote' ? 'text' : 'quote'))}
+          />
+          {attachIcons.map((item) => (
+            <DockedIconButton key={item.key} icon={item.icon} label={item.label} active={item.active} onClick={item.onClick} />
+          ))}
+          {chapterIcons.length > 0 && (
+            <div style={{ width: 1, height: 16, background: 'var(--border-default)', margin: '0 2px', flexShrink: 0 }} />
+          )}
+          {chapterIcons.map((item) => (
+            <DockedIconButton key={item.key} icon={item.icon} label={item.label} active={item.active} variant="chapter" onClick={item.onClick} />
+          ))}
         </div>
-      )}
-      <Textarea
-        name="body"
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder={kind === 'quote' ? 'Escribe una cita destacada...' : '¿Qué te pareció este tramo del libro?'}
-        rows={3}
-      />
-      {kind === 'quote' && (
+      </div>
+
+      {isQuote && (
         <div>
           <div style={{ fontSize: 'var(--fs-2xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
             Cómo se ve en el feed
@@ -153,7 +202,8 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fi
           />
         </div>
       )}
-      {kind === 'text' && (
+
+      {!isQuote && hasPhotos && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {images.map((img) => (
             <div key={img.key} style={{ position: 'relative', display: 'inline-block' }}>
@@ -173,7 +223,7 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fi
               </button>
             </div>
           ))}
-          {images.length < MAX_COMMENT_IMAGES && showAddPhotoLink && (
+          {images.length < MAX_COMMENT_IMAGES && (
             <button
               type="button"
               onClick={() => imageInputRef.current?.click()}
@@ -181,29 +231,26 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fi
                 display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 'var(--radius-md)',
                 border: '1px dashed var(--border-default)', background: 'none', color: 'var(--text-secondary)',
                 fontSize: 'var(--fs-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-body)',
-                alignSelf: images.length > 0 ? 'stretch' : 'flex-start',
+                alignSelf: 'stretch',
               }}
             >
               <Icon name="image-plus" size={15} />
-              {images.length > 0 ? 'Agregar más' : 'Agregar foto o GIF'}
+              Agregar más
             </button>
           )}
-          <input
-            ref={imageInputRef}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={handlePickImages}
-            style={{ display: 'none' }}
-          />
         </div>
       )}
-      {!hideSpoilerOption && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
-          <input type="checkbox" checked={isSpoiler} onChange={(e) => setIsSpoiler(e.target.checked)} />
-          Contiene spoilers
-        </label>
-      )}
+      <input
+        ref={imageInputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        onChange={handlePickImages}
+        style={{ display: 'none' }}
+      />
+
+      {panelContent}
+
       {error && (
         <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
           {error}
@@ -215,7 +262,7 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, kind: fi
         </div>
       )}
       <Button variant="primary" size="md" type="submit" disabled={pending}>
-        {pending ? 'Publicando...' : 'Publicar'}
+        {pending ? 'Publicando...' : isQuote ? 'Publicar cita' : 'Publicar'}
       </Button>
     </form>
   );
