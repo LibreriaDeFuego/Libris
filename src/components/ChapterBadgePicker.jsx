@@ -12,8 +12,11 @@ import { CHAPTER_BADGE_TYPES } from '@/lib/chapterBadges';
 // vuelva el servidor — si falla, vuelve a lo que había.
 //
 // Cada opción muestra el emoji y, debajo, la palabra de lo que es —
-// con quince para elegir ya no alcanza con círculos de emoji solo
-// (antes de la 068 eran seis, se distinguían a simple vista).
+// con tantas para elegir ya no alcanza con círculos de emoji solo
+// (antes de la 068 eran seis, se distinguían a simple vista). Se
+// probaron encabezados por familia, categorías en chips, un buscador
+// y un atajo por uso reciente antes de esto — pedido explícito: nada
+// de categorizar, una sola grilla, sin más.
 export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges = [] }) {
   const myEntry = badges.find((b) => b.profileId === myProfileId);
   const [myKind, setMyKind] = useState(myEntry?.kind ?? null);
@@ -50,7 +53,7 @@ export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges 
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         {CHAPTER_BADGE_TYPES.map((b) => {
           const selected = myKind === b.kind;
           return (
@@ -62,14 +65,14 @@ export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges 
               onClick={() => handlePick(b.kind)}
               disabled={pending}
               style={{
-                width: 68, padding: '8px 4px', borderRadius: 'var(--radius-md)',
+                width: 76, padding: '9px 4px', borderRadius: 'var(--radius-md)',
                 background: selected ? b.bg : 'var(--surface-sunken)',
                 border: selected ? `2px solid ${b.text}` : '2px solid transparent',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                 cursor: 'pointer', opacity: pending ? 0.7 : 1, fontFamily: 'var(--font-body)',
               }}
             >
-              <span style={{ fontSize: 20, lineHeight: 1 }}>{b.emoji}</span>
+              <span style={{ fontSize: 21, lineHeight: 1 }}>{b.emoji}</span>
               <span style={{ fontSize: 10, fontWeight: 700, lineHeight: 1.15, textAlign: 'center', color: selected ? b.text : 'var(--text-secondary)' }}>
                 {b.label}
               </span>
