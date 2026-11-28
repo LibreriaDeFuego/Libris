@@ -1,7 +1,8 @@
-// Las emociones de capítulo (migración 067, ampliadas en la 068) — una
-// por persona por capítulo, nunca más de una; tocar la que ya tenías
-// puesta la saca. El mismo peso visual para todas a propósito: "lo dejé
-// aquí" no avisa nada grave, es solo una marca más entre las demás.
+// Las emociones de capítulo (migración 067, ampliadas en la 068 y la
+// 069) — una por persona por capítulo, nunca más de una; tocar la que
+// ya tenías puesta la saca. El mismo peso visual para todas a
+// propósito: "lo dejé aquí" no avisa nada grave, es solo una marca más
+// entre las demás.
 //
 // "verb" arma la burbuja en tercera persona para quien NO la puso —
 // "A Camila le {verb}", "A Camila y a Javier les {verb}", "Te {verb} a
@@ -24,6 +25,24 @@ export const CHAPTER_BADGE_TYPES = [
   { kind: 'verguenza_ajena', emoji: '🫣', label: 'Vergüenza ajena', bg: '#F4E3D3', text: '#7A5230', verb: 'dio vergüenza ajena' },
   { kind: 'reflexivo', emoji: '🤔', label: 'Me hizo pensar', bg: '#DCE8DC', text: '#3C5A3C', verb: 'hizo pensar' },
   { kind: 'encanto', emoji: '👏', label: 'Me encantó', bg: '#FFF0C2', text: '#7A5B00', verb: 'encantó' },
+  { kind: 'asco', emoji: '🤢', label: 'Qué asco', bg: '#DCE8D0', text: '#4A5E2E', verb: 'dio asco' },
+  { kind: 'frustracion', emoji: '😤', label: 'Me frustró', bg: '#FFDCC2', text: '#8A4A12', verb: 'frustró' },
+  { kind: 'shock', emoji: '🫨', label: 'Me dejó en shock', bg: '#E8D8F0', text: '#5A3080', verb: 'dejó en shock' },
+  { kind: 'calma', emoji: '😌', label: 'Me relajó', bg: '#D6EEE8', text: '#2E6B5C', verb: 'relajó' },
+  { kind: 'tension', emoji: '😬', label: 'Me tuvo en tensión', bg: '#FFE0D0', text: '#9A4A1E', verb: 'tuvo en tensión' },
+  { kind: 'ternura', emoji: '🥰', label: 'Me dio ternura', bg: '#FFE0EC', text: '#9A3F6B', verb: 'dio ternura' },
+  { kind: 'tristeza', emoji: '😔', label: 'Me dejó triste', bg: '#DCE4F0', text: '#3C5280', verb: 'dejó triste' },
+  { kind: 'escalofrios', emoji: '🥶', label: 'Me dio escalofríos', bg: '#D4E8F0', text: '#2C5E78', verb: 'dio escalofríos' },
+  { kind: 'sin_palabras', emoji: '😶', label: 'Me dejó sin palabras', bg: '#E8E6E0', text: '#5A574E', verb: 'dejó sin palabras' },
+  { kind: 'alivio', emoji: '😅', label: 'Qué alivio', bg: '#DCF0E4', text: '#2E6B46', verb: 'dio alivio' },
+  { kind: 'inspiro', emoji: '💪', label: 'Me inspiró', bg: '#FFE6B0', text: '#7A5200', verb: 'inspiró' },
+  { kind: 'nostalgia', emoji: '🥺', label: 'Me dio nostalgia', bg: '#F0DCE6', text: '#7A3C56', verb: 'dio nostalgia' },
+  { kind: 'confusion', emoji: '😵', label: 'No entendí nada', bg: '#E4DCF0', text: '#5A3C7A', verb: 'confundió' },
+  { kind: 'orgullo', emoji: '🫡', label: 'Me hizo sentir orgullo', bg: '#FFF0D0', text: '#7A5A1E', verb: 'hizo sentir orgullo' },
+  { kind: 'alma', emoji: '🫶', label: 'Me llegó al alma', bg: '#FFE0E0', text: '#8A3030', verb: 'llegó al alma' },
+  { kind: 'cinematico', emoji: '🍿', label: 'Muy cinematográfico', bg: '#FFE8C2', text: '#7A5000', verb: 'pareció muy cinematográfico' },
+  { kind: 'admiracion', emoji: '🤩', label: 'Me deslumbró', bg: '#FFF4B8', text: '#7A6400', verb: 'deslumbró' },
+  { kind: 'decepcion', emoji: '😕', label: 'Me decepcionó', bg: '#E8DCD0', text: '#6B4A2E', verb: 'decepcionó' },
 ];
 
 export function badgeTypeOf(kind) {
