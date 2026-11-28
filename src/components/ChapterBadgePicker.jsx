@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toggleChapterBadge } from '@/app/actions/clubs';
 import { CHAPTER_BADGE_TYPES } from '@/lib/chapterBadges';
+import { Icon } from '@/design-system/components/core/Icon.jsx';
 
 // El selector de emoción de un capítulo (migración 067, ampliada en la
 // 068) — compartido entre la barra de Comentarios (botón "Tu emoción",
@@ -17,6 +18,13 @@ import { CHAPTER_BADGE_TYPES } from '@/lib/chapterBadges';
 // probaron encabezados por familia, categorías en chips, un buscador
 // y un atajo por uso reciente antes de esto — pedido explícito: nada
 // de categorizar, una sola grilla, sin más.
+//
+// Cada tarjeta lleva SIEMPRE su propio color de fondo (antes solo
+// aparecía al elegirla, y el resto quedaba gris parejo — se perdía
+// toda la variedad de color que ya tiene cada emoción). La elegida se
+// nota por una sombra más marcada y un tilde en la esquina, no por un
+// borde — mismo motivo: se probaron varias formas de mostrar el color
+// y esta ("tarjeta con sombra") fue la que se quedó.
 export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges = [] }) {
   const myEntry = badges.find((b) => b.profileId === myProfileId);
   const [myKind, setMyKind] = useState(myEntry?.kind ?? null);
@@ -53,7 +61,7 @@ export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges 
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         {CHAPTER_BADGE_TYPES.map((b) => {
           const selected = myKind === b.kind;
           return (
@@ -65,15 +73,27 @@ export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges 
               onClick={() => handlePick(b.kind)}
               disabled={pending}
               style={{
-                width: 76, padding: '9px 4px', borderRadius: 'var(--radius-md)',
-                background: selected ? b.bg : 'var(--surface-sunken)',
-                border: selected ? `2px solid ${b.text}` : '2px solid transparent',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                position: 'relative', width: 84, padding: '12px 4px', borderRadius: 'var(--radius-lg)',
+                background: b.bg, border: 'none',
+                boxShadow: selected ? '0 5px 14px rgba(27,27,31,.22)' : '0 2px 5px rgba(27,27,31,.10)',
+                transform: selected ? 'translateY(-1px)' : 'none',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
                 cursor: 'pointer', opacity: pending ? 0.7 : 1, fontFamily: 'var(--font-body)',
               }}
             >
-              <span style={{ fontSize: 21, lineHeight: 1 }}>{b.emoji}</span>
-              <span style={{ fontSize: 10, fontWeight: 700, lineHeight: 1.15, textAlign: 'center', color: selected ? b.text : 'var(--text-secondary)' }}>
+              {selected && (
+                <span
+                  style={{
+                    position: 'absolute', top: -6, right: -6, width: 19, height: 19, borderRadius: '50%',
+                    background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}
+                >
+                  <Icon name="check" size={11} color={b.text} strokeWidth={3} />
+                </span>
+              )}
+              <span style={{ fontSize: 26, lineHeight: 1 }}>{b.emoji}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, lineHeight: 1.15, textAlign: 'center', color: b.text }}>
                 {b.label}
               </span>
             </button>
