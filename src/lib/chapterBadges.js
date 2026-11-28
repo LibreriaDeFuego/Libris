@@ -1,8 +1,8 @@
-// Las emociones de capítulo (migración 067, ampliadas en la 068 y la
-// 069) — una por persona por capítulo, nunca más de una; tocar la que
-// ya tenías puesta la saca. El mismo peso visual para todas a
-// propósito: "lo dejé aquí" no avisa nada grave, es solo una marca más
-// entre las demás.
+// Las emociones de capítulo (migración 067, ampliadas en la 068, la
+// 069 y la 070) — una por persona por capítulo, nunca más de una;
+// tocar la que ya tenías puesta la saca. El mismo peso visual para
+// todas a propósito: "lo dejé aquí" no avisa nada grave, es solo una
+// marca más entre las demás.
 //
 // "verb" arma la burbuja en tercera persona para quien NO la puso —
 // "A Camila le {verb}", "A Camila y a Javier les {verb}", "Te {verb} a
@@ -43,6 +43,18 @@ export const CHAPTER_BADGE_TYPES = [
   { kind: 'cinematico', emoji: '🍿', label: 'Muy cinematográfico', bg: '#FFE8C2', text: '#7A5000', verb: 'pareció muy cinematográfico' },
   { kind: 'admiracion', emoji: '🤩', label: 'Me deslumbró', bg: '#FFF4B8', text: '#7A6400', verb: 'deslumbró' },
   { kind: 'decepcion', emoji: '😕', label: 'Me decepcionó', bg: '#E8DCD0', text: '#6B4A2E', verb: 'decepcionó' },
+  { kind: 'sonrisa', emoji: '🤭', label: 'Me hizo sonreír', bg: '#FFF2D6', text: '#8A6A1E', verb: 'hizo sonreír' },
+  { kind: 'ingenio', emoji: '😏', label: 'Qué ingenioso', bg: '#E6EFFA', text: '#2F5080', verb: 'pareció ingenioso' },
+  { kind: 'complicidad', emoji: '🤝', label: 'Me hizo sentir cómplice', bg: '#E0F0EA', text: '#2E6B52', verb: 'hizo sentir cómplice' },
+  { kind: 'identificacion', emoji: '🪞', label: 'Me identifiqué', bg: '#EDE6F5', text: '#5A3C8A', verb: 'identificó' },
+  { kind: 'magia', emoji: '✨', label: 'Me pareció mágico', bg: '#F0E6FA', text: '#5A3C82', verb: 'pareció mágico' },
+  { kind: 'adrenalina', emoji: '🔥', label: 'Me subió la adrenalina', bg: '#FFDCD2', text: '#9A3012', verb: 'subió la adrenalina' },
+  { kind: 'incomodidad', emoji: '😖', label: 'Me incomodó', bg: '#E8E0D8', text: '#6B5230', verb: 'incomodó' },
+  { kind: 'angustia', emoji: '😰', label: 'Me angustió', bg: '#DCE0F0', text: '#3C4A80', verb: 'angustió' },
+  { kind: 'indignacion', emoji: '💢', label: 'Me indignó', bg: '#FFD8D8', text: '#8A2020', verb: 'indignó' },
+  { kind: 'intriga', emoji: '🧐', label: 'Me dejó con la duda', bg: '#E0ECE0', text: '#3C5E3C', verb: 'dejó con la duda' },
+  { kind: 'personaje', emoji: '🎭', label: 'Qué personaje', bg: '#F5E0EA', text: '#7A3058', verb: 'pareció un gran personaje' },
+  { kind: 'indiferencia', emoji: '🫥', label: 'Me dejó indiferente', bg: '#E8E8E4', text: '#6B6B64', verb: 'dejó indiferente' },
 ];
 
 export function badgeTypeOf(kind) {
