@@ -11,7 +11,7 @@ import { DEFAULT_CARD_STYLE, DEFAULT_CARD_COLOR_BY_STYLE } from '@/lib/quoteFeed
 
 // Un botón del broche de adjuntar, en la esquina del propio cuadro de
 // texto — `variant` "attach" (foto/cita/voz: se suma a este mismo
-// comentario) o "chapter" (pregunta/insignia: otra cosa del capítulo,
+// comentario) o "chapter" (pregunta/emoción: otra cosa del capítulo,
 // con su propio panel y su propio guardado — por eso el borde punteado,
 // para que se note la diferencia sin alejarlas del lugar donde ya estás
 // tocando algo).
@@ -54,7 +54,7 @@ function DockedIconButton({ icon, label, active, disabled, variant = 'attach', o
 //
 // `attachIcons`/`chapterIcons`/`panelContent` son para cuando alguien de
 // afuera (ChapterComposerTabs) agrega más botones al mismo broche — Voz
-// (mismo peso visual que Foto/Cita, variant "attach") y Pregunta/Insignia
+// (mismo peso visual que Foto/Cita, variant "attach") y Pregunta/Emoción
 // (variant "chapter", con el borde punteado) — y el panel propio que
 // corresponda (VoiceRecorder/ChapterQuestionsManager/ChapterBadgePicker)
 // aparece debajo, en el mismo cuadro, cuando una de esas está activa.

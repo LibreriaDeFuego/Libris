@@ -4,12 +4,16 @@ import { useState, useTransition } from 'react';
 import { toggleChapterBadge } from '@/app/actions/clubs';
 import { CHAPTER_BADGE_TYPES } from '@/lib/chapterBadges';
 
-// El selector de insignia de un capítulo (migración 067) — compartido
-// entre la barra de Comentarios (botón "Tu insignia", junto al nombre
-// del capítulo) y la pestaña "Insignia" del panel de Agregar: mismo
-// componente, dos lugares desde donde llegar a él. Optimista: el toque
-// cambia el estado local al toque, antes de que vuelva el servidor —
-// si falla, vuelve a lo que había.
+// El selector de emoción de un capítulo (migración 067, ampliada en la
+// 068) — compartido entre la barra de Comentarios (botón "Tu emoción",
+// junto al nombre del capítulo) y el broche de "Emoción" del panel de
+// Agregar: mismo componente, dos lugares desde donde llegar a él.
+// Optimista: el toque cambia el estado local al toque, antes de que
+// vuelva el servidor — si falla, vuelve a lo que había.
+//
+// Cada opción muestra el emoji y, debajo, la palabra de lo que es —
+// con quince para elegir ya no alcanza con círculos de emoji solo
+// (antes de la 068 eran seis, se distinguían a simple vista).
 export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges = [] }) {
   const myEntry = badges.find((b) => b.profileId === myProfileId);
   const [myKind, setMyKind] = useState(myEntry?.kind ?? null);
@@ -58,14 +62,17 @@ export function ChapterBadgePicker({ chapterId, clubBookId, myProfileId, badges 
               onClick={() => handlePick(b.kind)}
               disabled={pending}
               style={{
-                width: 44, height: 44, borderRadius: '50%', fontSize: 18,
+                width: 68, padding: '8px 4px', borderRadius: 'var(--radius-md)',
                 background: selected ? b.bg : 'var(--surface-sunken)',
                 border: selected ? `2px solid ${b.text}` : '2px solid transparent',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'pointer', opacity: pending ? 0.7 : 1,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                cursor: 'pointer', opacity: pending ? 0.7 : 1, fontFamily: 'var(--font-body)',
               }}
             >
-              {b.emoji}
+              <span style={{ fontSize: 20, lineHeight: 1 }}>{b.emoji}</span>
+              <span style={{ fontSize: 10, fontWeight: 700, lineHeight: 1.15, textAlign: 'center', color: selected ? b.text : 'var(--text-secondary)' }}>
+                {b.label}
+              </span>
             </button>
           );
         })}

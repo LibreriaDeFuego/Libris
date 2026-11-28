@@ -338,10 +338,10 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
             const isFirstOfVolume = showVolumeHeaders && (i === 0 || volumeKeyOf(path[i - 1]) !== volumeKey);
             const chapterCompanions = companionsByChapter.get(chapter.id) ?? [];
 
-            // Insignias de capítulo (migración 067) — acá solo se VEN, no se
-            // ponen (eso vive en Comentarios, el botón "Tu insignia" o la
-            // pestaña del panel de Agregar); por eso el broche de abajo es
-            // un <div>, no un botón.
+            // Emociones de capítulo (migración 067, ampliada en la 068) —
+            // acá solo se VEN, no se ponen (eso vive en Comentarios, el
+            // botón "Tu emoción" o el broche del panel de Agregar); por
+            // eso el broche de abajo es un <div>, no un botón.
             const badgesHere = chapterBadges[chapter.id] ?? [];
             const myBadge = badgeTypeOf(badgesHere.find((b) => b.profileId === currentUserId)?.kind);
 
@@ -425,7 +425,7 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
                     {myBadge && (
                       <div
                         role="img"
-                        aria-label={`Tu insignia: ${myBadge.label}`}
+                        aria-label={`Tu emoción: ${myBadge.label}`}
                         title={myBadge.label}
                         style={{
                           position: 'absolute', top: -7, right: -9, width: 20, height: 20, borderRadius: '50%',
@@ -693,7 +693,7 @@ function CompanionAvatars({ companions }) {
   );
 }
 
-// Las insignias de este capítulo, en una oración por tipo — "A Camila
+// Las emociones de este capítulo, en una oración por tipo — "A Camila
 // le rompió el corazón", "Te enganchó a ti y a Camila" si vos también
 // la pusiste (ver badgeSentence, chapterBadges.js). La propia ya se ve
 // además en el broche del nodo; acá igual se nombra ("Te...") porque
@@ -782,10 +782,10 @@ function SpoilerWarning({ label, href, onDismiss }) {
 // pestaña (cualquier miembro puede armar una, migración 064) — decide si
 // se pueden editar/borrar las preguntas de OTROS, no solo la propia.
 //
-// "Insignia" (migración 067) sí va en las dos — el broche "+" de acá es,
-// para la mayoría, la puerta de entrada de siempre a "agregar algo en
-// este capítulo"; dejar la insignia solo en la barra de Comentarios (y
-// no acá) hacía que no se encontrara.
+// "Emoción" (migración 067, ampliada en la 068) sí va en las dos — el
+// broche "+" de acá es, para la mayoría, la puerta de entrada de
+// siempre a "agregar algo en este capítulo"; dejar la emoción solo en
+// la barra de Comentarios (y no acá) hacía que no se encontrara.
 function ChapterCommentsPanel({ clubBookId, book, chapterId, label, isAdmin, currentUserId, chapterBadges = [], onDismiss }) {
   return (
     <Modal title={`Agregar · ${label}`} onClose={onDismiss}>

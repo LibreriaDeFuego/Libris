@@ -41,21 +41,21 @@ function QuestionPanel({ chapterId, clubBookId, isAdmin, currentUserId }) {
 }
 
 // Agregar algo en UN capítulo puntual: Comentario, Cita, Foto/GIF, Voz,
-// Pregunta o Insignia. Usado envuelto en un `Modal` en DOS lugares —
+// Pregunta o Emoción. Usado envuelto en un `Modal` en DOS lugares —
 // el broche "+" de cada nodo en Tu camino (ChapterPath.jsx,
 // ChapterCommentsPanel) y la barra fija al pie de "Comentarios de tu
 // camino" (ComentariosScreen.jsx, ChapterComposerBar) — misma pinta y
 // mismo comportamiento en los dos.
 //
 // Antes esto era un juego de pestañas (Comentario/Cita/Foto·GIF/Voz/
-// Pregunta/Insignia) que remontaba el formulario entero al cambiar de
+// Pregunta/Emoción) que remontaba el formulario entero al cambiar de
 // una a otra (`key={activeTab}`) — escribir un comentario y después ir a
 // agregar una foto lo borraba. Ahora `NewCommentForm` es un cuadro único
 // que nunca se desmonta: Foto/GIF y Cita viven como botones en su propia
 // esquina (de verdad se agregan a ESE comentario, o cambian cómo se va a
-// ver sin tocar el texto). Voz/Pregunta/Insignia no son partes de un
+// ver sin tocar el texto). Voz/Pregunta/Emoción no son partes de un
 // comentario — una nota de voz se publica sola, una pregunta administra
-// la lista de preguntas del capítulo (otra tabla), una insignia es una
+// la lista de preguntas del capítulo (otra tabla), una emoción es una
 // marca sin texto — así que viven en el mismo broche (para no sentirse
 // apartadas, como quedaron en una primera vuelta) pero con el borde
 // punteado, y lo que abren (`panelContent`) es su propio panel con su
@@ -88,7 +88,7 @@ export function ChapterComposerTabs({ clubBookId, chapterId, book, isAdmin = fal
       ]}
       chapterIcons={[
         { key: 'question', icon: 'clipboard-list', label: 'Pregunta del capítulo', active: expandedPanel === 'question', onClick: () => togglePanel('question') },
-        { key: 'badge', icon: 'sparkles', label: 'Insignia del capítulo', active: expandedPanel === 'badge', onClick: () => togglePanel('badge') },
+        { key: 'badge', icon: 'sparkles', label: 'Emoción del capítulo', active: expandedPanel === 'badge', onClick: () => togglePanel('badge') },
       ]}
       panelContent={panelContent}
     />

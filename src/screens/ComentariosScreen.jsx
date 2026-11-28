@@ -223,7 +223,7 @@ function ChapterComposerBar({ clubBookId, chapterId, book, myProfile, myProfileI
     <>
       <button
         type="button"
-        aria-label="Comentar, citar, agregar una foto o GIF, grabar una nota de voz, o poner una insignia en este capítulo"
+        aria-label="Comentar, citar, agregar una foto o GIF, grabar una nota de voz, o poner una emoción en este capítulo"
         onClick={() => setOpen(true)}
         style={{
           display: 'flex', alignItems: 'center', gap: 8, width: '100%',
@@ -292,10 +292,11 @@ export function ComentariosScreen({ clubBookId, comments, chapters, volumes, boo
   const [deletedIds, setDeletedIds] = useState(() => new Set());
   const [toast, setToast] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
-  // Insignia de capítulo (migración 067) — el botón "Tu insignia" de la
-  // barra del capítulo (abajo) despliega el mismo selector que la
-  // pestaña "Insignia" del panel de Agregar (ChapterComposerBar); los
-  // dos leen y escriben sobre las mismas insignias de este capítulo.
+  // Emoción de capítulo (migración 067, ampliada en la 068) — el botón
+  // "Tu emoción" de la barra del capítulo (abajo) despliega el mismo
+  // selector que el broche de "Emoción" del panel de Agregar
+  // (ChapterComposerBar); los dos leen y escriben sobre las mismas
+  // emociones de este capítulo.
   const [badgeOpen, setBadgeOpen] = useState(false);
 
   useEffect(() => {
@@ -471,7 +472,7 @@ export function ComentariosScreen({ clubBookId, comments, chapters, volumes, boo
               {!readOnly && (
                 <button
                   type="button"
-                  aria-label={myBadgeType ? `Tu insignia: ${myBadgeType.label}, toca para cambiarla` : 'Poner una insignia en este capítulo'}
+                  aria-label={myBadgeType ? `Tu emoción: ${myBadgeType.label}, toca para cambiarla` : 'Poner una emoción en este capítulo'}
                   onClick={() => setBadgeOpen((v) => !v)}
                   style={{
                     flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer',
@@ -482,7 +483,7 @@ export function ComentariosScreen({ clubBookId, comments, chapters, volumes, boo
                 >
                   {myBadgeType && <span style={{ fontSize: 15 }}>{myBadgeType.emoji}</span>}
                   <span style={{ fontSize: 'var(--fs-2xs)', fontWeight: 700, color: myBadgeType ? myBadgeType.text : 'var(--text-tertiary)' }}>
-                    Tu insignia
+                    Tu emoción
                   </span>
                   <Icon name={badgeOpen ? 'chevron-up' : 'chevron-down'} size={12} color={myBadgeType ? myBadgeType.text : 'var(--text-tertiary)'} />
                 </button>
