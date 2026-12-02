@@ -80,6 +80,40 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, attachIc
   const MAX_COMMENT_IMAGES = 6;
   const [images, setImages] = useState([]);
   const imageInputRef = useRef(null);
+  // Escanear una foto para transcribir una cita (en vez de tipearla a
+  // mano) — solo tiene sentido con "Cita" activa, por eso ocupa el
+  // mismo lugar del broche que usa Foto/GIF en un comentario de texto.
+  // Tesseract.js corre entero en el navegador (nada sube a ningún
+  // servidor para esto) — se importa recién al tocar el botón, nunca
+  // en el render, porque usa Worker/WASM y rompería el renderizado en
+  // el servidor si se cargara de arranque.
+  const [ocrStatus, setOcrStatus] = useState('idle'); // 'idle' | 'loading'
+  const scanInputRef = useRef(null);
+
+  async function handleScanPhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setOcrStatus('loading');
+    setError(null);
+    try {
+      const resized = await compressImage(file, { maxWidth: 2000, quality: 0.92 });
+      const { createWorker } = await import('tesseract.js');
+      const worker = await createWorker('spa');
+      const { data } = await worker.recognize(resized);
+      await worker.terminate();
+      const text = data.text.trim().replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+      if (!text) {
+        setError('No pudimos leer texto en esa foto. Prueba con más luz o acercando más la cámara.');
+      } else {
+        setBody((prev) => (prev.trim() ? `${prev.trim()}\n${text}` : text));
+      }
+    } catch {
+      setError('No pudimos leer la foto. Prueba de nuevo.');
+    } finally {
+      setOcrStatus('idle');
+    }
+  }
 
   async function handlePickImages(e) {
     const files = Array.from(e.target.files ?? []);
@@ -162,13 +196,21 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, attachIc
           style={{ paddingBottom: 40 }}
         />
         <div style={{ position: 'absolute', bottom: 8, right: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <DockedIconButton
-            icon="image"
-            label="Foto o GIF"
-            active={hasPhotos}
-            disabled={isQuote}
-            onClick={() => imageInputRef.current?.click()}
-          />
+          {isQuote ? (
+            <DockedIconButton
+              icon="scan-text"
+              label="Escanear una foto de la cita"
+              disabled={ocrStatus === 'loading'}
+              onClick={() => scanInputRef.current?.click()}
+            />
+          ) : (
+            <DockedIconButton
+              icon="image"
+              label="Foto o GIF"
+              active={hasPhotos}
+              onClick={() => imageInputRef.current?.click()}
+            />
+          )}
           <DockedIconButton
             icon="quote"
             label="Cita destacada"
@@ -190,6 +232,12 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, attachIc
 
       {isQuote && (
         <div>
+          {ocrStatus === 'loading' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 10 }}>
+              <Icon name="loader-2" size={13} />
+              Leyendo la foto...
+            </div>
+          )}
           <div style={{ fontSize: 'var(--fs-2xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
             Cómo se ve en el feed
           </div>
@@ -246,6 +294,14 @@ export function NewCommentForm({ clubBookId, chapterId, book, onPosted, attachIc
         multiple
         accept="image/jpeg,image/png,image/webp,image/gif"
         onChange={handlePickImages}
+        style={{ display: 'none' }}
+      />
+      <input
+        ref={scanInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleScanPhoto}
         style={{ display: 'none' }}
       />
 
