@@ -1,0 +1,56 @@
+name: Mantener activo Supabase
+
+# El plan gratis de Supabase pausa el proyecto si pasa 7 días sin
+# actividad (ya pasó en octubre). Este workflow le hace una consulta
+# liviana de SOLO LECTURA cada 3 días para que eso no ocurra.
+#
+# - Usa solo la URL y la clave pública (anon), las mismas que ya usa la
+#   app en el navegador. Nunca la service_role key.
+# - La consulta pasa por Row Level Security: sin sesión iniciada devuelve
+#   una lista vacía, pero igual llega a la base y cuenta como actividad.
+# - No guarda artefactos ni cachés (no ocupa espacio de Actions).
+# - Si falla (proyecto ya pausado, clave mala, secreto faltante), la
+#   corrida queda en rojo y GitHub avisa por correo.
+#
+# Secretos del repositorio que necesita (Settings → Secrets and
+# variables → Actions → New repository secret), con los valores de
+# Project Settings → API del proyecto en supabase.com:
+#   SUPABASE_URL       → la Project URL (https://<id>.supabase.co)
+#   SUPABASE_ANON_KEY  → la clave pública "anon"
+#
+# Ojo: GitHub apaga los workflows programados de un repositorio público
+# si pasa 60 días sin commits; avisa por correo antes, y basta con
+# reactivarlo desde la pestaña Actions.
+on:
+  schedule:
+    # 12:17 UTC, cada 3 días (días 1, 4, 7… de cada mes).
+    - cron: '17 12 */3 * *'
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar la base (solo lectura)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::error::Faltan los secretos SUPABASE_URL o SUPABASE_ANON_KEY en el repositorio."
+            exit 1
+          fi
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            "${SUPABASE_URL%/}/rest/v1/books?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "Respuesta de Supabase: HTTP ${status}"
+          if [ "${status}" != "200" ]; then
+            echo "::error::Supabase respondió HTTP ${status}. Si el proyecto ya está pausado, hay que restaurarlo desde supabase.com."
+            exit 1
+          fi
