@@ -1,0 +1,124 @@
+/* Inicio, una publicación por pantalla (InicioScreen.jsx, FeedPage.jsx).
+   Cada página encaja al deslizar. Los componentes que ya existían (Me gusta,
+   compartir, comentarios) se pintan redefiniendo acá las variables que usan:
+   sus ventanas se abren fuera de este árbol y no se ven afectadas. */
+.app-col:has(.fd) { --t-end: #1B1620; }
+/* El alto ya descuenta la barra de abajo; AppShell lo reserva en línea. */
+.app-col:has(.fd) > main { padding-bottom: 0 !important; }
+
+.fd {
+  --cream: #FFF8EC;
+  position: relative; height: calc(100dvh - 70px); min-height: 420px; overflow: hidden;
+  background: #1B1620; color: var(--cream); font-family: var(--font-body);
+}
+.fd-scroll { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; outline: none; }
+.fd :is(a, button):focus-visible, .fd-scroll:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+
+/* ---------- Encabezado ---------- */
+.fd-head { position: absolute; z-index: 3; inset: 0 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.fd-head > * { pointer-events: auto; }
+.fd-head img { display: block; width: auto; height: 38px; margin-right: auto; }
+.fd-search { height: 44px; padding: 0 17px 0 14px; border-radius: 99px; display: flex; align-items: center; gap: 8px; background: rgba(20, 10, 20, .55); font-size: 15px; font-weight: 600; }
+/* IconButton trae sus estilos en línea. */
+.fd-head button { width: 44px !important; height: 44px !important; border: 0 !important; background: rgba(20, 10, 20, .55) !important; color: inherit !important; }
+
+/* ---------- Página ---------- */
+.fd-page {
+  position: relative; height: 100%; container-type: size; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always;
+  display: flex; flex-direction: column; padding: 82px 22px 12px; background: var(--p1); --p1: #1B1620;
+  --text-primary: var(--cream); --text-secondary: var(--cream); --text-tertiary: var(--cream);
+  --accent-500: var(--cream); --accent-600: var(--cream); --success: #FFD766; --fs-2xs: 14px;
+}
+.fd-page[data-type="voice"] { --p1: #B92C14; --p2: #CC3E22; }
+.fd-page[data-type="text"] { --p1: #16409A; --p2: #2A57BC; --p3: #0B2763; }
+.fd-page[data-scene="1"] { --p1: #0C5A55; --p2: #126B64; --p3: #084742; }
+.fd-page[data-scene="2"] { --p1: #43246E; --p2: #5A3590; --p3: #2C154B; }
+/* El color elegido para la cita, en su versión de pantalla completa. */
+.fd-page[data-type="quote"] { --p1: #5A1030; --p2: #7C1C3A; --p3: #430A25; --p4: #E2502F; }
+.fd-page[data-color="crema"] { --p1: #5C4030; --p2: #755240; --p3: #432C20; --p4: #E9C9A0; }
+.fd-page[data-color="coral"] { --p1: #B5301A; --p2: #C43D24; --p3: #8C200F; --p4: #FFB199; }
+.fd-page[data-color="dorado"] { --p1: #7A4E00; --p2: #8C5C08; --p3: #593800; --p4: #FFC93F; }
+.fd-page[data-color="noche"] { --p1: #16150F; --p2: #26241A; --p3: #0B0A07; --p4: #FFC93F; }
+
+.fd-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fd-light { transition: opacity .2s; }
+/* Con un texto que ocupa casi toda la pantalla, la luz del dibujo se apaga
+   para no quedar detrás de las letras. */
+.fd-page:has(.fd-main :is(.is-m, .is-s)) .fd-light { opacity: .14; }
+.fd-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.fd-foot { position: relative; flex: none; }
+
+/* ---------- Texto ---------- */
+.fd-text { width: 100%; min-height: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-display); line-height: 1.08; text-wrap: balance; padding-bottom: .1em; }
+.fd-text.is-xl { font-size: min(50px, 12.6cqw, 8.4cqh); }
+.fd-text.is-l { font-size: min(40px, 10.2cqw, 6.6cqh); }
+.fd-text.is-m { font-size: min(31px, 8cqw, 5cqh); line-height: 1.15; }
+.fd-text.is-s { font-family: var(--font-body); font-size: 19px; line-height: 1.45; text-wrap: wrap; }
+.fd-text.is-cut { cursor: pointer; mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+.fd-text.is-open { overflow-y: auto; cursor: pointer; }
+.fd-more { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font-size: 15px; font-weight: 700; }
+
+.fd-text.is-caption { margin: 4px 0 2px; font-size: min(29px, 7.4cqw); max-height: 30cqh; }
+.fd-text.is-caption:is(.is-m, .is-s) { font-family: var(--font-body); font-size: 16px; line-height: 1.45; text-wrap: wrap; max-height: 5.85em; }
+.fd-text.is-caption.is-cut { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.fd-text.is-caption.is-open { max-height: 46cqh; }
+
+/* ---------- Cita: los cuatro estilos que se eligen al publicar ---------- */
+.fd-page[data-style="comilla"] .fd-main::before { content: "“"; height: .5em; font: 130px/1 var(--font-display); color: var(--gold-500); }
+.fd-page[data-style="franja"] .fd-text { padding-left: 20px; border-left: 5px solid var(--gold-500); }
+.fd-page[data-style="centrado"] .fd-text { text-align: center; }
+.fd-page[data-style="centrado"] .fd-main { align-items: center; }
+.fd-page[data-style="centrado"] .fd-book { justify-content: center; }
+.fd-page[data-style="papel"] .fd-main::before { content: ""; flex: none; width: 92px; height: 28px; margin-bottom: 20px; background: var(--gold-300); transform: rotate(-4deg); }
+.fd-book { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; font-size: 15px; line-height: 1.35; }
+.fd-book img { flex: none; width: 56px; height: 84px; object-fit: cover; border-radius: 3px; box-shadow: 0 8px 16px rgba(0, 0, 0, .4); }
+.fd-book > div { min-width: 0; }
+.fd-book :is(b, span) { display: block; overflow-wrap: anywhere; }
+
+/* ---------- Foto ---------- */
+.fd-photo { position: absolute; inset: 0; }
+.fd-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(20, 10, 16, .8), rgba(20, 10, 16, .55) 58px, rgba(20, 10, 16, 0) 130px); }
+.fd-photo:has(~ .fd-foot .is-open)::after { background: rgba(20, 10, 16, .84); }
+/* La sombra nace del propio pie: cubre el texto mida lo que mida. */
+.fd-page[data-type="photo"] .fd-foot { z-index: 0; }
+.fd-page[data-type="photo"] .fd-foot::before { content: ""; position: absolute; z-index: -1; inset: -90px -22px -12px; pointer-events: none; background: linear-gradient(rgba(20, 10, 16, 0), rgba(20, 10, 16, .74) 96px, rgba(20, 10, 16, .9) 180px); }
+.fd-blur { position: absolute; inset: 0; overflow: hidden; }
+.fd-blur span { position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; transform: scale(8); transform-origin: 0 0; background: center / cover; filter: blur(3px) brightness(.55); }
+.fd-photo img { position: absolute; top: 70px; left: 0; width: 100%; height: min(100cqh - 70px, 100cqw / var(--r)); object-fit: cover; object-position: top; mask-image: linear-gradient(transparent, #000 22px 84%, transparent); }
+.fd-photo.is-tall img { top: 0; height: 100cqh; object-position: center; mask-image: none; }
+.fd-photo.is-wide img { top: max(82px, (72cqh - 100cqw / var(--r)) / 2); mask-image: none; }
+
+/* ---------- Nota de voz ---------- */
+.fd-voice { width: 100%; max-height: 100%; display: flex; flex-direction: column; align-items: center; }
+.fd-play { flex: none; width: min(168px, 25cqh); aspect-ratio: 1; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cream); color: #B92C14; cursor: pointer; }
+.fd-time { margin-top: 2.4cqh; font: min(54px, 8cqh)/1 var(--font-display); }
+.fd-wave { flex: none; width: 100%; max-width: 320px; height: min(46px, 7cqh); margin-top: 2cqh; display: flex; align-items: center; justify-content: space-between; }
+.fd-wave span { width: 4px; border-radius: 9px; background: var(--cream); opacity: .6; }
+.fd-wave .is-on { opacity: 1; background: #FFD766; }
+.fd-voice .fd-more { margin-top: 1cqh; }
+.fd-transcript { margin: 0; min-height: 3em; overflow-y: auto; font-size: 17px; line-height: 1.45; text-align: center; white-space: pre-wrap; }
+
+/* ---------- Pie: quién, acciones y comentarios ---------- */
+.fd-repost { min-height: 32px; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; }
+.fd-who { display: flex; align-items: center; justify-content: space-between; gap: 8px; --accent-500: #D93A1E; --success: #14804F; --gold-500: #8F6A00; }
+.fd-who > a { min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.fd-who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-who > a > span { flex: none; margin-left: -5px; }
+.fd-who > a > :first-child { flex: none; }
+.fd-menu button[aria-label] { width: 44px !important; height: 44px !important; margin-right: -12px; }
+/* Las opciones se abren hacia arriba: abajo las cortaría la página. */
+.fd-menu > div > div { top: auto !important; bottom: 46px; --text-primary: var(--neutral-900); --danger: #C92F15; }
+.fd-acts { position: relative; min-height: 44px; }
+.fd-acts button { min-width: 44px; min-height: 44px; }
+.fd-acts > div { gap: 2px !important; }
+.fd-acts > div > div:first-child { gap: 12px !important; }
+.fd-next { position: absolute; top: 0; right: -6px; border: 0; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 10, 20, .32); color: inherit; cursor: pointer; }
+
+.fd-empty { height: 100%; display: flex; align-items: center; justify-content: center; padding: 90px 30px 30px; text-align: center; background: #16409A; font: 30px/1.15 var(--font-display); }
+
+@container (max-height: 580px) {
+  .fd-acts > div > div:nth-child(2) > div:not(:last-child) { display: none; }
+  .fd-text.is-caption:is(.is-m, .is-s):not(.is-open) { max-height: 4.35em; }
+  .fd-book img { width: 40px; height: 60px; }
+  .fd-page[data-type="quote"] .fd-light { opacity: .14; }
+}

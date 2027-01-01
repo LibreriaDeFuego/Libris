@@ -23,6 +23,8 @@ export function RepostButton({ kind, id, reposted, count, size = 17 }) {
   return (
     <button
       type="button"
+      aria-label="Compartir"
+      aria-pressed={Boolean(reposted)}
       onClick={handleClick}
       disabled={pending}
       style={{

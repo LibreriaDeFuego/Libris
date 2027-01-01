@@ -27,6 +27,8 @@ export function LikeButton({ liked, count, onToggle, size = 18, compact = false 
     return (
       <button
         type="button"
+        aria-label="Me gusta"
+        aria-pressed={Boolean(liked)}
         onClick={handleClick}
         disabled={pending}
         style={{

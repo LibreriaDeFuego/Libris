@@ -1,58 +1,77 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ActivityCard } from '@/components/ActivityCard';
+import { FeedPage } from '@/components/FeedPage';
+import { TEXT_SCENE_COUNT } from '@/components/FeedBackdrop';
 import { NotificationsButton } from '@/components/NotificationsButton';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
+import '@/components/feedPages.css';
 
-// El feed general: citas destacadas y fotos de lo que está leyendo
-// cualquier persona en Libris, más recientes primero. Por ahora solo esos
-// dos tipos — se van a ir sumando otros (comentarios, notas de voz, empezar
-// un libro nuevo) más adelante, extendiendo recent_activity.
-export function InicioScreen({ activity, myClubIds, myProfileId, notifications, hasUnread }) {
+const RETURN_KEY = 'libris_inicio_volver';
+const keyOf = (item) => item.repost_id ?? item.id;
+
+// El feed general: lo que publica cualquier persona en Libris, más reciente
+// primero, una publicación por pantalla — se desliza para pasar a la
+// siguiente (ver "Inicio, una por una" en el README).
+export function InicioScreen({ activity, myProfileId, notifications, hasUnread }) {
+  const scrollRef = useRef(null);
+
+  // El desplazamiento es del propio feed y no de la ventana, así que el
+  // navegador no lo recuerda: al salir por un enlace se guarda en qué
+  // publicación se estaba, y al volver se retoma ahí (una sola vez).
+  useEffect(() => {
+    const key = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    const page = [...(scrollRef.current?.children ?? [])].find((el) => el.dataset.key === key);
+    if (page) scrollRef.current.scrollTop = page.offsetTop;
+  }, []);
+
+  function rememberPage(e) {
+    const el = scrollRef.current;
+    if (!el || !e.target.closest('a')) return;
+    const page = el.children[Math.round(el.scrollTop / el.clientHeight)];
+    if (page?.dataset.key) sessionStorage.setItem(RETURN_KEY, page.dataset.key);
+  }
+
+  function goTo(index) {
+    const el = scrollRef.current;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: index * el.clientHeight, behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  // Los textos sin foto van turnando de fondo, para que dos seguidos no
+  // salgan iguales.
+  const textItems = activity.filter((item) => item.kind !== 'quote' && !item.photo_url && !item.voice_url);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '20px 18px 24px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div className="fd" onClickCapture={rememberPage}>
+      <header className="fd-head">
         {/* eslint-disable-next-line @next/next/no-img-element -- logo estático de /public, no una foto de contenido */}
-        <img src="/logo-libris.png" alt="Libris" style={{ height: 26, width: 'auto', display: 'block' }} />
+        <img src="/logo-libris-cream.png" alt="Libris" />
+        {/* Un link a /descubrir, no un campo de búsqueda. */}
+        <Link href="/descubrir" className="fd-search" aria-label="Buscar clubes o personas">
+          <Icon name="search" size={18} />
+          Buscar
+        </Link>
         <NotificationsButton notifications={notifications} hasUnread={hasUnread} />
-      </div>
-
-      {/* No es un campo de texto de verdad — es un link a /descubrir (la
-          búsqueda de clubes y personas ya existía, solo no tenía puerta de
-          entrada desde que perdió su pestaña propia — ver README). Se ve
-          como el Input de siempre para que se entienda de un vistazo qué
-          hace, aunque tocarla lleve a otra pantalla en vez de tipear ahí
-          mismo. */}
-      <Link
-        href="/descubrir"
-        style={{
-          display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--border-default)', background: 'var(--surface-card)', textDecoration: 'none',
-        }}
-      >
-        <Icon name="search" size={16} color="var(--text-tertiary)" />
-        <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: 'var(--font-body)' }}>
-          Buscar clubes o personas
-        </span>
-      </Link>
+      </header>
 
       {activity.length === 0 ? (
-        <div style={{ color: 'var(--text-tertiary)', fontSize: 'var(--fs-sm)', padding: '24px 0', textAlign: 'center' }}>
-          Todavía no hay nada para mostrar acá.
-        </div>
+        <div className="fd-empty">Todavía no hay nada para mostrar acá.</div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--border-subtle)' }}>
-          {activity.map((item) => (
-            <ActivityCard
-              key={item.repost_id ?? item.id}
-              activity={item}
-              canOpenClub={myClubIds.has(item.club_id)}
-              personName={item.display_name}
-              author={{ id: item.profile_id, display_name: item.display_name, avatar_url: item.avatar_url }}
-              isOwn={item.profile_id === myProfileId}
-              myProfileId={myProfileId}
-            />
+        <div ref={scrollRef} className="fd-scroll no-scrollbar" tabIndex={0} role="region" aria-label="Novedades">
+          {activity.map((item, i) => (
+            <div key={keyOf(item)} data-key={keyOf(item)} style={{ height: '100%' }}>
+              <FeedPage
+                activity={item}
+                isOwn={item.profile_id === myProfileId}
+                myProfileId={myProfileId}
+                scene={textItems.includes(item) ? textItems.indexOf(item) % TEXT_SCENE_COUNT : undefined}
+                eager={i < 2}
+                onNext={i < activity.length - 1 ? () => goTo(i + 1) : undefined}
+              />
+            </div>
           ))}
         </div>
       )}

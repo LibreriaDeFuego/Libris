@@ -75,6 +75,7 @@ export function PhotoCommentsBlock({ postId, liked, likeCount, comments, repost,
           {repost && <RepostButton kind={repost.kind} id={repost.id} reposted={repost.reposted} count={repost.count} />}
           <button
             type="button"
+            aria-label="Comentarios"
             onClick={(e) => { e.stopPropagation(); setModalOpen(true); }}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)' }}
           >
@@ -93,7 +94,7 @@ export function PhotoCommentsBlock({ postId, liked, likeCount, comments, repost,
               </div>
             ))}
             <div style={{ fontSize: 'var(--fs-2xs)', fontWeight: 700, color: 'var(--text-tertiary)' }}>
-              Ver los {comments.length} comentario{comments.length === 1 ? '' : 's'}
+              {comments.length === 1 ? 'Ver el comentario' : `Ver los ${comments.length} comentarios`}
             </div>
           </div>
         )}

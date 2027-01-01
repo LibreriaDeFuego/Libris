@@ -277,6 +277,17 @@ Pestaña nueva, la primera de la barra de abajo (ícono de casa). Es un feed de 
 - **`ActivityCard`** se movió del Perfil a `src/components/ActivityCard.jsx`, compartido entre las dos pantallas — con una prop `author` opcional que agrega la fila de nombre y foto solo cuando hace falta (Inicio la usa, Perfil no, porque ahí ya se sabe de quién es la actividad).
 - **El orden de la tarjeta, al principio, era el de un posteo de Instagram** (primero la imagen sola y limpia, el texto después) — se invirtió más adelante al pedir una estética más de X; ver más abajo "Inicio y Perfil, estética más parecida a X".
 
+### Inicio, una por una (sin migración)
+
+Inicio muestra una publicación por pantalla: se desliza (o se toca la flecha) para pasar a la siguiente. Cambia solo la forma: buscar, notificaciones, perfiles, me gusta, compartir, comentarios, "Ver mensaje", editar y eliminar son los mismos componentes y acciones de antes. El Perfil sigue usando `ActivityCard`.
+
+- **Piezas**: `InicioScreen.jsx` (encabezado y desplazamiento), `FeedPage.jsx` (una página), `FeedBackdrop.jsx` (los dibujos de fondo) y `feedPages.css`.
+- **Foto**: se ve entera en su ancho, desde abajo del encabezado — muchas son portadas de libros y el título va arriba de todo. Detrás va la misma foto desenfocada.
+- **Cita**: conserva el estilo (comilla, franja, centrado, papel) y el color elegidos al publicar, este último en una versión intensa, de pantalla completa (blanco pasa a vino, crema a café…).
+- **Texto**: se achica según su largo; si no cabe, aparece "Ver más". Las publicaciones sin foto van turnando tres dibujos de fondo.
+- **Volver**: el desplazamiento es del propio feed, así que al salir por un link se guarda la publicación (`sessionStorage`) y se retoma ahí, una sola vez.
+- Los botones del feed se pintan redefiniendo variables del design system en `.fd-page`; las ventanas (comentarios, edición) se abren fuera de ese árbol y se ven como siempre.
+
 ### Nombre de usuario único (migración 017)
 
 Además del nombre para mostrar, cada perfil tiene un `@usuario` propio y único (minúsculas, letras/números/guion bajo/punto, 3 a 20 caracteres, sin empezar/terminar/repetir el punto — regla compartida en `src/lib/username.js`) — sirve para distinguir a dos personas con el mismo nombre en el buscador y en el perfil.
