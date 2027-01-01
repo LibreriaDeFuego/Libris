@@ -43,6 +43,8 @@ src/
     LoginForm.jsx, SignOutButton.jsx, NewCommentForm.jsx, InviteButton.jsx,
     GoogleSignInButton.jsx, VoiceRecorder.jsx, CoverUploader.jsx,
     ChapterPath.jsx (camino de capítulos completo + racha de lectura),
+    ChapterPathArt.jsx, chapterThemes.css, ThemePicker.jsx (los temas de Tu
+      camino: dibujos, estilos y la hoja para elegir),
     ClubActivityFeed.jsx, SwipeableSections.jsx
       (carrusel deslizable entre Tu camino y Actividad del club),
     PreferenciasIconButton.jsx (ícono con el punto de solicitudes pendientes,
@@ -826,6 +828,16 @@ Dos preguntas se conversaron antes de construirlo (mismo criterio de siempre): s
 - **"Otros libros del club"** (antes "Libros anteriores", `getClubOtherBooks` en `clubDetail.js`, `PastBooksList.jsx`) ahora lista TODO lo que el club tiene aparte del libro que se está mirando — en paralelo y archivado mezclados, cada fila con una etiqueta (Principal/En paralelo/Archivado). Tocar uno EN PARALELO navega directo a su "Tu camino" (`?libro=`); tocar el PRINCIPAL (si se estaba mirando uno en paralelo) vuelve al club a secas; tocar uno ARCHIVADO sigue abriendo la hoja de solo lectura de siempre (`PastChapterPath`), sin cambios. Un administrador ve, además, una pastilla para "Gestionar capítulos" en cada fila en paralelo — el único lugar nuevo donde hacía falta, porque el de Preferencias sigue siendo solo para el principal.
 - **`recent_activity`/`profile_activity` suman `club_book_id`** (migración 061) — el link de "Ver el resto de los comentarios en el club" (`ActivityCard`) armaba la URL sin `?libro=`, así que cuando una publicación era de un libro en PARALELO (no el principal), el link igual aterrizaba en los comentarios del principal — otro libro. Con `club_book_id` disponible en cada fila del feed, el link ahora arma `?libro=<ese id>` siempre, apuntando al libro correcto sea cual sea.
 - **Pendiente, a propósito**: no hay (todavía) ningún botón para archivar un libro a mano — `is_active` solo puede volver a `false` directo en la base. Con nada cerrándose solo, no hacía falta construir ese control para resolver lo que se pidió; se puede sumar más adelante si un club realmente quiere "guardar" un libro en vez de dejarlo en paralelo para siempre.
+
+### Temas de Tu camino (migración 073)
+
+Tu camino tiene 17 caras distintas (El índice, La curva, Las lunas, El mapa…). **El índice** es la que se ve si nadie elige nada.
+
+- **Quién decide**: el ícono de paleta en el encabezado abre "Tema del camino". Cada persona elige el suyo para ese libro (`club_book_themes`); quien administra tiene además "Para el club" (`club_books.theme`), que es lo que ven los que no eligieron. Orden: el propio, el del club, El índice. Es por libro del club, no por club ni por cuenta: un libro nuevo parte en El índice.
+- **Solo cambia el aspecto**: todos los temas usan el mismo HTML (`ChapterPath.jsx`), con las mismas acciones. Cada uno es un bloque en `chapterThemes.css` (variables `--t-*` y unos pocos ajustes); los que llevan dibujo lo sacan de `ChapterPathArt.jsx`. El fondo de la página y la barra de abajo toman los colores con `.app-col:has(...)`. Las hojas y las demás pantallas siguen con el design system de siempre, igual que el modo edición.
+- **Agregar un tema**: sumarlo a `src/lib/pathThemes.js`, su bloque en `chapterThemes.css`, el dibujo si lleva, y una miniatura de 270×360 en `public/temas/{id}.webp`. No hace falta otra migración. Conviene mirarlo a 320 px, sin tapa, con títulos largos, con volúmenes, sin progreso y en el último capítulo.
+- **Sin la migración corrida** la app funciona igual y muestra El índice; elegir un tema da error.
+- La emoción ya no va como broche sobre el número del capítulo: se ve en la etiqueta bajo el título.
 
 ### Página de privacidad (`/privacidad`)
 

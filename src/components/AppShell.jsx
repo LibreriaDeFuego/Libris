@@ -28,12 +28,16 @@ export function AppShell({ children, me }) {
         background: 'var(--neutral-100)',
       }}
     >
+      {/* `app-col` y las variables --t-tab-* dejan que el tema de Tu camino
+          pinte también el fondo y la barra de abajo (chapterThemes.css).
+          En cualquier otra pantalla no existen y queda lo de siempre. */}
       <div
+        className="app-col"
         style={{
           width: '100%',
           maxWidth: 480,
           minHeight: '100dvh',
-          background: 'var(--surface-page)',
+          background: 'var(--t-end, var(--surface-page))',
           display: 'flex',
           flexDirection: 'column',
           position: 'relative',
@@ -55,8 +59,8 @@ export function AppShell({ children, me }) {
             left: 0,
             right: 0,
             height: 70,
-            background: 'var(--surface-card)',
-            borderTop: '1px solid var(--border-subtle)',
+            background: 'var(--t-tab-bg, var(--surface-card))',
+            borderTop: 'var(--t-tab-line, 1px solid var(--border-subtle))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-around',
@@ -65,7 +69,7 @@ export function AppShell({ children, me }) {
         >
           {TABS.map((tab) => {
             const active = tab.match(pathname);
-            const color = active ? 'var(--accent-500)' : 'var(--text-tertiary)';
+            const color = active ? 'var(--t-tab-on, var(--accent-500))' : 'var(--t-tab-off, var(--text-tertiary))';
             return (
               <Link
                 key={tab.href}

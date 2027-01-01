@@ -18,9 +18,10 @@ import { Button } from '@/design-system/components/core/Button.jsx';
 
 // El héroe grande ya no vive acá — se ve como tarjeta chica en "Mis clubes
 // de lectura", y tocarla entra directo a esta pantalla en "Tu camino"
-// (ver README). Acá arriba solo queda volver — el nombre del club,
-// invitar y ajustes se mudaron adentro de la tarjeta de Tu camino
-// (ver `backButton`/`fallbackHeader`, más abajo).
+// (ver README). Con un libro activo, volver, el nombre del club, invitar
+// y ajustes viven en el encabezado de Tu camino, que cambia con el tema
+// (BookInfoStrip, ChapterPath.jsx); las demás secciones del carrusel
+// llevan su propia flecha (`backButton`).
 //
 // "Otros libros del club" (migraciones 058/060) se suma como una sección
 // más del mismo carrusel, PERO solo si el club tiene alguno — antes de "Tu
@@ -32,20 +33,16 @@ import { Button } from '@/design-system/components/core/Button.jsx';
 // el libro que resolvió la página (el principal del club, o el que pida
 // "?libro=" — ver club/[clubId]/page.js) — un libro en paralelo se ve y se
 // usa exactamente igual que el principal, nada queda en solo lectura ahí.
-export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, myProgress, myReview, commentCounts, chapterBadges, companions, pendingQuestionChapterIds, answeredQuestionChapterIds, isAdmin, currentUserId, pendingRequestCount = 0, otherBooks = [] }) {
+export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, myProgress, myReview, commentCounts, chapterBadges, companions, pendingQuestionChapterIds, answeredQuestionChapterIds, pathThemes, isAdmin, currentUserId, pendingRequestCount = 0, otherBooks = [] }) {
   const [showModal, setShowModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const router = useRouter();
 
   const orderedChapters = orderChapters(chapters, volumes ?? []);
 
-  // El botón de volver es navegación de página — queda siempre acá afuera,
-  // nunca se mudó. El nombre del club, invitar y ajustes SÍ se mudaron: si
-  // hay un libro activo, viven adentro de la tarjeta de Tu camino
-  // (BookInfoStrip, ChapterPath.jsx — "Variante C" de las maquetas), así
-  // que acá arriba solo queda la flecha. Sin libro activo no hay tarjeta
-  // donde meterlos, así que este encabezado completo (con nombre, invitar
-  // y ajustes) sigue siendo el único lugar para llegar a esas acciones.
+  // Sin libro activo no hay encabezado de Tu camino, así que
+  // `fallbackHeader` (con nombre, invitar y ajustes) es el único lugar
+  // para llegar a esas acciones.
   const backButton = (
     <div style={{ padding: '16px 18px 0' }}>
       <IconButton aria-label="Volver a mis clubes" onClick={() => router.push('/')} size={34}>
@@ -95,7 +92,7 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {book ? backButton : fallbackHeader}
+      {!book && fallbackHeader}
 
       {book ? (
         <>
@@ -104,12 +101,15 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
             initialIndex={otherBooks.length > 0 ? 1 : 0}
             sections={[
               ...(otherBooks.length > 0
-                ? [{ key: 'otros', node: <PastBooksList clubId={club.id} books={otherBooks} isAdmin={isAdmin} /> }]
+                ? [{ key: 'otros', render: (dots) => <>{backButton}{dots}<PastBooksList clubId={club.id} books={otherBooks} isAdmin={isAdmin} /></> }]
                 : []),
               {
                 key: 'camino',
-                node: (
+                render: (dots) => (
                   <ChapterPath
+                    dots={dots}
+                    onBack={() => router.push('/')}
+                    pathThemes={pathThemes}
                     clubId={club.id}
                     clubBookId={clubBookId}
                     book={book}
@@ -133,7 +133,7 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
                 ),
               },
               ...(isAdmin
-                ? [{ key: 'nuevo-libro', node: <StartNewBookPanel clubId={club.id} currentBookTitle={book?.title} /> }]
+                ? [{ key: 'nuevo-libro', render: (dots) => <>{backButton}{dots}<StartNewBookPanel clubId={club.id} currentBookTitle={book?.title} /></> }]
                 : []),
             ]}
           />

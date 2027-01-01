@@ -14,6 +14,10 @@ import { useEffect, useRef, useState } from 'react';
 // libros anteriores en vez del camino de siempre. Se posiciona de una sola
 // vez al montar, sin animación (un scroll "smooth" acá se vería como que
 // la pantalla se desliza sola apenas entrás).
+//
+// Cada sección es `{ key, render(dots) }`: recibe los puntitos y los pone
+// donde le calcen. Tu camino los lleva debajo de su encabezado, pintados
+// con su tema (--t-dot-on/--t-dot-off, chapterThemes.css).
 export function SwipeableSections({ sections, initialIndex = 0 }) {
   const containerRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
@@ -50,38 +54,38 @@ export function SwipeableSections({ sections, initialIndex = 0 }) {
 
   if (!sections || sections.length === 0) return null;
 
-  return (
-    <div>
-      {sections.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, padding: '12px 0 2px' }}>
-          {sections.map((section, i) => (
-            <button
-              key={section.key}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={section.key}
-              aria-current={i === activeIndex}
-              style={{
-                width: i === activeIndex ? 18 : 6, height: 6, borderRadius: 999, padding: 0, border: 'none', cursor: 'pointer',
-                background: i === activeIndex ? 'var(--accent-500)' : 'var(--neutral-200)', transition: 'width .18s',
-              }}
-            />
-          ))}
-        </div>
-      )}
+  const dots = sections.length > 1 && (
+    <div style={{ display: 'flex', justifyContent: 'center', gap: 6, padding: '12px 0 6px' }}>
+      {sections.map((section, i) => (
+        <button
+          key={section.key}
+          type="button"
+          onClick={() => goTo(i)}
+          aria-label={section.key}
+          aria-current={i === activeIndex}
+          style={{
+            width: i === activeIndex ? 18 : 6, height: 6, borderRadius: 999, padding: 0, border: 'none', cursor: 'pointer',
+            background: i === activeIndex ? 'var(--t-dot-on, var(--accent-500))' : 'var(--t-dot-off, var(--neutral-200))', transition: 'width .18s',
+          }}
+        />
+      ))}
+    </div>
+  );
 
-      <div
-        ref={containerRef}
-        onScroll={handleScroll}
-        className="no-scrollbar"
-        style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', alignItems: 'flex-start' }}
-      >
-        {sections.map((section) => (
-          <div key={section.key} style={{ flex: '0 0 100%', minWidth: 0, scrollSnapAlign: 'start' }}>
-            {section.node}
-          </div>
-        ))}
-      </div>
+  return (
+    <div
+      ref={containerRef}
+      onScroll={handleScroll}
+      className="no-scrollbar"
+      style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', alignItems: 'stretch' }}
+    >
+      {sections.map((section) => (
+        // Los colores de los puntitos se sueltan acá para que fuera de Tu
+        // camino (fondo neutro) sigan siendo los de siempre.
+        <div key={section.key} style={{ flex: '0 0 100%', minWidth: 0, scrollSnapAlign: 'start', background: 'var(--surface-page)', '--t-dot-on': 'initial', '--t-dot-off': 'initial' }}>
+          {section.render(dots)}
+        </div>
+      ))}
     </div>
   );
 }

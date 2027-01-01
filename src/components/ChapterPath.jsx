@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
+import { IconButton } from '@/design-system/components/core/IconButton.jsx';
 import { Avatar } from '@/design-system/components/core/Avatar.jsx';
 import { Button } from '@/design-system/components/core/Button.jsx';
 import { Textarea } from '@/design-system/components/forms/Textarea.jsx';
@@ -12,49 +13,28 @@ import { ChapterComposerTabs } from '@/components/ChapterComposerTabs';
 import { AddChapterModal, EditableChapterList, BookInfoEditForm } from '@/components/ChapterAdminPanels';
 import { InviteButton } from '@/components/InviteButton';
 import { PreferenciasIconButton } from '@/components/PreferenciasIconButton';
+import { ThemePicker } from '@/components/ThemePicker';
+import { NodeArt, Segment, FinArt, finText, rowVars } from '@/components/ChapterPathArt';
+import { setMyPathTheme, setClubPathTheme } from '@/app/actions/temas';
+import { pathThemeOf, pathThemeFontUrl } from '@/lib/pathThemes';
 import { badgeTypeOf, badgeSentence } from '@/lib/chapterBadges';
-
-// Lo leído ya no es un color plano: el camino recorrido va de un gris
-// azulado frío (el capítulo más viejo) al coral de siempre — justo en
-// tu capítulo actual, siempre. Lo que falta se queda gris, sin degradé.
-const PATH_START = '#3B4B66';
-const PATH_END = '#FF4F32'; // = --accent-500 — así el capítulo actual siempre queda con el color de acento de toda la vida.
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpColor(hexA, hexB, t) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
-}
-// El color de un capítulo ya leído (o el actual): 0 = el más viejo,
-// 1 = el actual. Con un solo capítulo leído (currentIndex 0) no hay
-// degradé posible — va directo al color del capítulo actual.
-function pathColor(originalIndex, currentIndex) {
-  return lerpColor(PATH_START, PATH_END, currentIndex <= 0 ? 1 : originalIndex / currentIndex);
-}
-
-// Un color por volumen — se cicla si hay más volúmenes que colores. No
-// tiene nada que ver con `pathColor` (ese marca qué leíste; este solo
-// distingue un volumen del otro en su título de sección).
-const VOLUME_PALETTE = ['#5B4B8A', '#C98A2E', '#2B7A78', '#9C5261', '#5C8A46', '#3B5B7A'];
+import './chapterThemes.css';
 
 // El camino de capítulos del club, de punta a punta como una tabla de
 // contenidos: Cap. 1 arriba, el último abajo, en orden. (Se probó al
 // revés — estilo Duolingo, lo que falta arriba — pero se sintió menos
-// natural que simplemente leer el camino de corrido.) Una sola columna
-// recta — el nombre del capítulo siempre del mismo lado, sin zigzag
-// (se probó alternando izquierda/derecha capítulo por capítulo, pero
-// esta versión se lee más tranquila). Lo ya leído no es un solo color
-// plano: va de un gris azulado frío en el capítulo más viejo al coral
-// de siempre justo en tu capítulo actual — un degradé, no un color fijo
-// (`pathColor`, arriba). Tocar un nodo actualiza el progreso al toque,
-// igual que hacían los chips que reemplaza. La racha de lectura
-// (migración 035) se sigue calculando y guardando (`nextStreak`,
-// `clubs.js`) pero su insignia (🔥 sobre el nodo actual) está sacada de
-// la vista por pedido — a propósito reversible: ni el cálculo ni la
-// columna `streak_count` se tocaron, solo dejó de dibujarse.
+// natural que simplemente leer el camino de corrido.) El nombre del
+// capítulo siempre del mismo lado, sin zigzag, aunque en algunos temas el
+// nodo sí se mueva. Tocar un capítulo actualiza el progreso al toque.
+//
+// TEMAS (migración 073) — cómo se ve todo esto depende del tema del libro:
+// "El índice" si nadie eligió, el que fije un administrador para el club, o
+// el propio de cada persona, que le gana a los otros dos. El HTML es UNO
+// solo para todos; lo que cambia es `data-tema`, del que cuelgan los
+// estilos de chapterThemes.css, y los dibujos de ChapterPathArt.jsx. Así
+// ningún tema puede perder un botón ni hacer algo distinto. En modo
+// edición no hay tema: se edita siempre sobre el fondo neutro de Libris.
+// La racha (migración 035) se sigue calculando pero no se dibuja.
 //
 // Junto a cada capítulo, cuántos comentarios tiene — siempre a la vista,
 // sin botón (es información útil de entrada). Si el capítulo es TU
@@ -64,32 +44,21 @@ const VOLUME_PALETTE = ['#5B4B8A', '#C98A2E', '#2B7A78', '#9C5261', '#5C8A46', '
 // comentarios podrían adelantar algo que todavía no leíste de ese mismo
 // capítulo. Solo en los capítulos ya pasados (marcados como leídos) es
 // un link directo. Esa pastilla es la única que MUESTRA lo que ya se
-// dijo — el broche "+" (más abajo) es solo para agregar, nunca para ver.
+// dijo — el botón "+" es solo para agregar, nunca para ver.
 //
-// El camino siempre termina en un nodo de "FIN" — un libro cerrado con
-// "FIN" como título abajo, con borde punteado — así se ve desde el
-// principio hasta dónde llega el libro, no solo al alcanzarlo. Mientras
-// no sea tu capítulo actual queda apagado (gris, sin tocar); al llegar
-// se enciende (dorado) y tocarlo marca el libro entero como terminado,
-// sin salir a buscar esa opción en el modal.
+// El camino siempre termina en "Fin", así se ve desde el principio hasta
+// dónde llega el libro. Mientras no estés en el último capítulo queda
+// apagado; al llegar se enciende y tocarlo marca el libro entero como
+// terminado, sin salir a buscar esa opción en el modal.
 //
-// Si el libro tiene más de un volumen, su nombre real aparece como título
-// de sección — centrado, sin nada más — la primera vez que aparece un
-// capítulo suyo. (Se probó también un carril de color corrido al lado del
-// camino, pero se sacó: quedaba mejor sin esas líneas.) Con un solo
-// volumen (o ninguno, el caso de siempre) no se muestra nada.
+// Si el libro tiene más de un volumen, su nombre aparece como título de
+// sección antes de su primer capítulo. Con un solo volumen (o ninguno, el
+// caso de siempre) no se muestra nada.
 //
-// Agregar algo en un capítulo, sin salir de acá — cada nodo tiene su propio
-// broche "+" (esquina inferior derecha — la insignia de racha, cuando
-// estaba, iba en la esquina opuesta), con un solo trabajo: agregar un
+// Cada capítulo tiene su propio "+", con un solo trabajo: agregar un
 // comentario, una cita, una foto/GIF o una nota de voz — nunca mostrar lo
-// que ya hay (para eso está la pastilla, a la izquierda). Se probaron antes
-// un botón aparte junto a la pastilla de comentarios y varios gestos
-// (deslizar, tocar la etiqueta, mantener presionado) — se eligió el broche
-// sobre el nodo por quedar siempre a la vista sin sumar un objeto nuevo a
-// la fila. No se abre solo al marcar un capítulo como leído — marcar
-// progreso solo marca progreso; el broche es la única puerta a agregar
-// algo.
+// que ya hay (para eso está la pastilla). No se abre solo al marcar un
+// capítulo como leído: marcar progreso solo marca progreso.
 //
 // "Quiénes están leyendo" — se había sacado del todo (ver README), quedaba
 // redundante frente a los integrantes del club en "Mis clubes de lectura".
@@ -97,7 +66,7 @@ const VOLUME_PALETTE = ['#5B4B8A', '#C98A2E', '#2B7A78', '#9C5261', '#5C8A46', '
 // se probó así, opcional, pero el pedido fue verlo sí o sí): el capítulo
 // actual de cada compañero (`companions`, ya resuelto por el servidor —
 // page.js, getClubMembersProgress) se muestra como un stack de avatares
-// chicos debajo del nodo donde va cada uno.
+// en el capítulo donde va cada uno.
 //
 // Distintivo de pregunta (migraciones 053/054) — hasta acá, una pregunta
 // de capítulo solo se veía al toparte con ella, en el modal que salta al
@@ -107,25 +76,13 @@ const VOLUME_PALETTE = ['#5B4B8A', '#C98A2E', '#2B7A78', '#9C5261', '#5C8A46', '
 // entrar para ver qué habían contestado los demás.
 // `pendingQuestionChapterIds`/`answeredQuestionChapterIds`
 // (getChaptersWithQuestions, clubDetail.js) traen, de una sola vez, en qué
-// capítulos hay algo sin responder para VOS puntualmente y en cuáles ya
-// respondiste TODO — y cada uno de esos nodos (sea pasado, el actual o uno
-// que todavía no alcanzás) dibuja un circulito fijo en la esquina superior
-// izquierda del nodo: sólido si falta responder algo, apagado (solo el
-// borde) si ya respondiste todo — pero
-// SIEMPRE tocable, en cualquiera de los dos estados (`openQuestionsFor`),
-// para poder entrar a ver el agregado. Se armaron varios mockups con más
-// formas de resolver esto (un chip aparte, una tarjeta de pendientes
-// arriba del camino, una raya al borde de la fila, entre otras) antes de
-// elegir esta — la más discreta de todas: no agrega ninguna fila nueva al
-// camino, ni compite con la pastilla de comentarios o el stack de
-// compañeros cuando coinciden en el mismo capítulo. Pasa de sólido a
-// apagado solo apenas respondés (`answerChapterQuestion` revalida la
-// página entera) — no hace falta ningún estado local para eso acá.
-// `streakCount` ya no se recibe acá (ver arriba) — `ClubScreen` lo sigue
-// pasando igual, no hace falta tocarlo: una prop de más que nadie lee no
-// rompe nada, y reactivar la insignia el día de mañana es no más que
-// sumarla de nuevo a esta firma.
-export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], currentChapterId, meeting = null, clubName, pendingRequestCount = 0, commentCounts = {}, chapterBadges = {}, companions = [], pendingQuestionChapterIds = [], answeredQuestionChapterIds = [], isAdmin = false, currentUserId, onOpenFull, onFinishBook }) {
+// capítulos hay algo sin responder para ti y en cuáles ya respondiste TODO.
+// Cada uno de esos capítulos (pasado, actual o futuro) muestra un botón:
+// relleno si falta responder algo, solo el borde si ya respondiste todo —
+// pero SIEMPRE tocable (`openQuestionsFor`), para poder ver el agregado.
+// Pasa de un estado al otro solo apenas respondes (`answerChapterQuestion`
+// revalida la página entera).
+export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], currentChapterId, meeting = null, clubName, pendingRequestCount = 0, commentCounts = {}, chapterBadges = {}, companions = [], pendingQuestionChapterIds = [], answeredQuestionChapterIds = [], isAdmin = false, currentUserId, pathThemes = { club: null, mine: null }, dots = null, onBack, onOpenFull, onFinishBook }) {
   const [pending, startTransition] = useTransition();
   const [optimisticId, setOptimisticId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -139,7 +96,7 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   // Administrar el libro, los capítulos y los volúmenes, ahora desde el
   // propio camino (antes, Preferencias → "El libro principal" →
   // "Gestionar capítulos" — cuatro toques para la acción más frecuente de
-  // un admin). Un solo lápiz (en la tira del libro) prende `editMode`, que
+  // un admin). Un solo lápiz (en el encabezado del libro) prende `editMode`, que
   // convierte TODO el camino en un editor inline — sin lápiz por nodo ni
   // un modal por capítulo (ver EditableChapterList/BookInfoEditForm en
   // ChapterAdminPanels.jsx). Ahí cada fila también se puede borrar entera
@@ -148,6 +105,25 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   // `openQuestionsFor`/`questionQueue`, más abajo).
   const [showAddChapter, setShowAddChapter] = useState(false);
   const [editMode, setEditMode] = useState(false);
+
+  // El tema se aplica al tocarlo, antes de que conteste el servidor; si
+  // falla, vuelve solo al que estaba (useOptimistic se descarta al
+  // terminar la transición) y el error se ve en la misma hoja.
+  const [showThemes, setShowThemes] = useState(false);
+  const [themeError, setThemeError] = useState(null);
+  const [, startThemeTransition] = useTransition();
+  const [themes, setOptimisticThemes] = useOptimistic(pathThemes, (prev, change) => ({ ...prev, ...change }));
+  const theme = pathThemeOf(themes.mine ?? themes.club);
+  const themeId = editMode ? undefined : theme.id;
+
+  function pickTheme(change, save) {
+    setThemeError(null);
+    startThemeTransition(async () => {
+      setOptimisticThemes(change);
+      const result = await save();
+      if (result?.error) setThemeError(result.error);
+    });
+  }
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -203,15 +179,28 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   function volumeKeyOf(chapter) {
     return chapter.volume_id && sortedVolumes.some((v) => v.id === chapter.volume_id) ? chapter.volume_id : null;
   }
-  function volumeColorOf(key) {
-    if (key == null) return 'var(--neutral-400)';
-    const idx = sortedVolumes.findIndex((v) => v.id === key);
-    return idx === -1 ? 'var(--neutral-400)' : VOLUME_PALETTE[idx % VOLUME_PALETTE.length];
-  }
   function volumeLabelOf(key) {
     return key == null ? 'Sin volumen' : (sortedVolumes.find((v) => v.id === key)?.name ?? 'Sin volumen');
   }
   const showVolumeHeaders = new Set(chapters.map((c) => volumeKeyOf(c))).size > 1;
+  // En qué lugar está el volumen de un capítulo (-1 si no tiene).
+  function volumeIndexOf(chapter) {
+    return sortedVolumes.findIndex((v) => v.id === volumeKeyOf(chapter));
+  }
+  // El título de sección, solo si el capítulo `i` es el primero de su
+  // volumen. Hereda lo que el tema le pinte a ese capítulo (el color de la
+  // línea, la profundidad del agua).
+  function volumeTitle(i) {
+    const chapter = path[i];
+    if (!showVolumeHeaders || !chapter) return null;
+    const key = volumeKeyOf(chapter);
+    if (i > 0 && volumeKeyOf(path[i - 1]) === key) return null;
+    return (
+      <div className="tc-vol" style={rowVars(theme, i, path.length, volumeIndexOf(chapter))}>
+        <span>{volumeLabelOf(key)}</span>
+      </div>
+    );
+  }
 
   function chapterLabel(chapter) {
     return chapter.title ? `Cap. ${chapter.number}` : (chapter.label ?? `Cap. ${chapter.number}`);
@@ -278,7 +267,7 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   }
 
   // Solo se llama para capítulos más adelante de tu progreso — para los
-  // otros, la pastilla es directamente un link (ver SideExtras).
+  // otros, la pastilla es directamente un link (ver CommentPill).
   function handleSpoilerTap(chapter) {
     setSpoilerWarning({ chapterId: chapter.id, label: chapterLabel(chapter) });
   }
@@ -307,8 +296,14 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
     });
   }
 
+  function spoilerHref(chapter) {
+    return `/club/${clubId}/comentarios?capitulo=${chapter.id}&libro=${clubBookId}`;
+  }
+
   return (
-    <div style={{ padding: '18px 0 4px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="tc" data-tema={themeId} lang="es">
+      {themeId && <link rel="stylesheet" href={pathThemeFontUrl(theme)} precedence="default" />}
+
       <BookInfoStrip
         book={book}
         meeting={meeting}
@@ -318,28 +313,22 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
         pendingRequestCount={pendingRequestCount}
         isAdmin={isAdmin}
         editMode={editMode}
+        onBack={onBack}
+        onOpenThemes={() => { setThemeError(null); setShowThemes(true); }}
         onToggleEdit={() => setEditMode((v) => !v)}
       />
 
-      <div style={{ padding: '0 18px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-md)', color: 'var(--text-primary)' }}>Tu camino</div>
+      <div className="tc-head">
+        {dots}
+        <div className="tc-headrow">
+          <h2 className="tc-h2">Tu camino</h2>
           {onOpenFull && (
-            <button
-              type="button"
-              onClick={onOpenFull}
-              style={{
-                flexShrink: 0, background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer',
-                fontSize: 11, fontWeight: 700, color: 'var(--text-link)', fontFamily: 'var(--font-body)',
-              }}
-            >
-              Actualizar por página
-            </button>
+            <button type="button" className="tc-link" onClick={onOpenFull}>Actualizar por página</button>
           )}
         </div>
-        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>Toca el capítulo en el que vas</div>
+        <div className="tc-sub">Toca el capítulo en el que vas</div>
         {companions.length === 0 && (
-          <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>Nadie más registró su progreso todavía.</div>
+          <div className="tc-sub">Nadie más registró su progreso todavía.</div>
         )}
       </div>
 
@@ -352,164 +341,109 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
           onAddChapter={() => setShowAddChapter(true)}
         />
       ) : (
-      <div style={{ position: 'relative', padding: '10px 24px 4px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <>
+        <ol className="tc-list">
+          {showVolumeHeaders && <li className="tc-first">{volumeTitle(0)}</li>}
           {path.map((chapter, i) => {
-            const originalIndex = chapters.findIndex((c) => c.id === chapter.id);
             const isCurrent = chapter.id === activeId;
-            const isDone = currentIndex !== -1 && originalIndex < currentIndex;
+            const isDone = currentIndex !== -1 && i < currentIndex;
             // "isAhead" = todavía no está marcado como leído — incluye tu
             // capítulo actual (>=, no solo >): estar "en" un capítulo no
             // significa haberlo terminado, así que sus comentarios también
             // avisan de spoilers en vez de ir directo. Solo lo YA leído
             // (isDone) es un link directo.
-            const isAhead = currentIndex !== -1 && originalIndex >= currentIndex;
+            const isAhead = currentIndex !== -1 && i >= currentIndex;
             const isSaving = pending && optimisticId === chapter.id;
             const hasPendingQuestion = pendingQuestionSet.has(chapter.id);
             const hasAnsweredQuestion = !hasPendingQuestion && answeredQuestionSet.has(chapter.id);
-            const commentInfo = commentCounts[chapter.id];
-            const nodeColor = isDone || isCurrent ? pathColor(originalIndex, currentIndex) : null;
-
-            const nextChapter = path[i + 1];
-            const nextOriginalIndex = nextChapter ? chapters.findIndex((c) => c.id === nextChapter.id) : null;
-            const showSegmentAfter = i < path.length - 1;
-            const segmentColored = showSegmentAfter && currentIndex !== -1 && nextOriginalIndex <= currentIndex;
-
-            const volumeKey = volumeKeyOf(chapter);
-            const isFirstOfVolume = showVolumeHeaders && (i === 0 || volumeKeyOf(path[i - 1]) !== volumeKey);
+            const composerOpen = composerChapterId === chapter.id;
             const chapterCompanions = companionsByChapter.get(chapter.id) ?? [];
 
             // Emociones de capítulo (migración 067, ampliada en la 068) —
             // acá solo se VEN, no se ponen (eso vive en Comentarios, el
-            // botón "Tu emoción" o el broche del panel de Agregar); por
-            // eso el broche de abajo es un <div>, no un botón.
+            // botón "Tu emoción", o en el panel de Agregar).
             const badgesHere = chapterBadges[chapter.id] ?? [];
-            const myBadge = badgeTypeOf(badgesHere.find((b) => b.profileId === currentUserId)?.kind);
 
-            const extras = (
-              <SideExtras
-                commentInfo={commentInfo}
-                isAhead={isAhead}
-                onCommentTap={() => handleSpoilerTap(chapter)}
-                href={!isAhead ? `/club/${clubId}/comentarios?capitulo=${chapter.id}&libro=${clubBookId}` : null}
-              />
-            );
-            const composerOpen = composerChapterId === chapter.id;
+            const name = chapter.title || chapterLabel(chapter);
+            const state = isCurrent ? 'is-current' : isDone ? 'is-done' : 'is-next';
 
             return (
-              <div key={chapter.id}>
-                {isFirstOfVolume && (
-                  <div
-                    style={{
-                      textAlign: 'center', fontSize: 10.5, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase',
-                      color: volumeColorOf(volumeKey), margin: i === 0 ? '0 0 10px' : '14px 0 10px',
-                    }}
-                  >
-                    {volumeLabelOf(volumeKey)}
-                  </div>
-                )}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', alignItems: 'center', gap: 12 }}>
-                  <div style={{ textAlign: 'right' }}>
-                    {extras}
-                  </div>
-                  <div style={{ position: 'relative', width: isCurrent ? 48 : 40, height: isCurrent ? 48 : 40, justifySelf: 'center' }}>
+              <li
+                key={chapter.id}
+                className={`tc-item ${state}${i === currentIndex - 1 ? ' before-current' : ''}`}
+                style={rowVars(theme, i, path.length, volumeIndexOf(chapter))}
+              >
+                <Segment theme={theme} i={i} total={path.length} colored={i < currentIndex || (isCurrent && isLastChapter)} />
+                <div className="tc-row">
+                  <div className="tc-rail">
                     <button
                       type="button"
+                      className="tc-node"
                       ref={isCurrent ? currentNodeRef : undefined}
                       onClick={() => handleTap(chapter)}
                       disabled={isCurrent || isSaving}
-                      aria-label={`Cap. ${chapter.number}${isCurrent ? ' (tu capítulo actual)' : ''}${hasPendingQuestion ? ' — tiene una pregunta sin responder' : hasAnsweredQuestion ? ' — ya respondiste la pregunta de este capítulo' : ''}`}
-                      style={{
-                        width: '100%', height: '100%', borderRadius: '50%',
-                        border: isDone || isCurrent ? 'none' : '2px solid var(--neutral-200)',
-                        background: nodeColor ?? 'var(--surface-card)',
-                        boxShadow: isCurrent ? '0 0 0 5px rgba(255,79,50,.18)' : 'none',
-                        color: isDone || isCurrent ? 'var(--text-on-accent)' : 'var(--text-tertiary)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: isCurrent ? 15 : 13,
-                        cursor: isCurrent || isSaving ? 'default' : 'pointer', opacity: isSaving ? 0.7 : 1,
-                      }}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      aria-label={`Cap. ${chapter.number}${chapter.title ? `, ${chapter.title}` : ''}${isCurrent ? ' (tu capítulo actual)' : isDone ? ' (leído)' : ''}`}
                     >
-                      {isDone ? <Icon name="check" size={16} color="var(--text-on-accent)" strokeWidth={3} /> : chapter.number}
+                      <NodeArt theme={theme} i={i} total={path.length} number={chapter.number} isDone={isDone} isCurrent={isCurrent} />
                     </button>
-                    {(hasPendingQuestion || hasAnsweredQuestion) && (
+                    {theme.id === 'juntos' && <CompanionAvatars companions={chapterCompanions} size={48} />}
+                  </div>
+
+                  <div className="tc-body">
+                    {/* El título también marca el capítulo, como el nodo. Va
+                        fuera del teclado y del lector de pantalla para no
+                        anunciar dos veces el mismo botón. */}
+                    <button type="button" className="tc-title" tabIndex={-1} aria-hidden="true" onClick={() => handleTap(chapter)} disabled={isCurrent || isSaving}>
+                      {isCurrent && <span className="tc-here">Aquí vas</span>}
+                      {isDone && <span className="tc-read"><Icon name="check" size={14} strokeWidth={3} />Leído</span>}
+                      {chapter.title && <span className="tc-cap">Cap. {chapter.number}</span>}
+                      <span className="tc-name"><span>{name}</span></span>
+                    </button>
+
+                    {badgesHere.length > 0 && <ChapterBadgeChips badges={badgesHere} currentUserId={currentUserId} />}
+
+                    <div className="tc-acts">
+                      <CommentPill
+                        commentInfo={commentCounts[chapter.id]}
+                        isAhead={isAhead}
+                        onCommentTap={() => handleSpoilerTap(chapter)}
+                        href={spoilerHref(chapter)}
+                      />
+                      {(hasPendingQuestion || hasAnsweredQuestion) && (
+                        <button
+                          type="button"
+                          className={`tc-q${hasAnsweredQuestion ? ' is-answered' : ''}`}
+                          onClick={() => openQuestionsFor(chapter)}
+                          title={hasPendingQuestion ? 'Este capítulo tiene una pregunta sin responder' : 'Ya respondiste — toca para ver las respuestas de los demás'}
+                          aria-label={hasPendingQuestion ? `Responder la pregunta del ${chapterLabel(chapter)}` : `Ver las respuestas de la pregunta del ${chapterLabel(chapter)}`}
+                        >
+                          <Icon name="clipboard-list" size={18} strokeWidth={2.2} />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => openQuestionsFor(chapter)}
-                        title={hasPendingQuestion ? 'Este capítulo tiene una pregunta sin responder' : 'Ya respondiste — toca para ver las respuestas de los demás'}
-                        aria-label={hasPendingQuestion ? `Responder la pregunta del ${chapterLabel(chapter)}` : `Ver las respuestas de la pregunta del ${chapterLabel(chapter)}`}
-                        style={{
-                          position: 'absolute', top: -7, left: -9, width: 20, height: 20, borderRadius: '50%', padding: 0, cursor: 'pointer',
-                          background: hasPendingQuestion ? 'var(--gold-500)' : 'var(--surface-card)',
-                          border: hasPendingQuestion ? '2.5px solid var(--surface-page)' : '2px solid var(--gold-500)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
+                        className="tc-plus"
+                        onClick={() => openComposerFor(chapter)}
+                        aria-label={composerOpen ? 'Cerrar' : `Comentar, grabar una nota o adjuntar una foto en el ${chapterLabel(chapter)}`}
+                        aria-pressed={composerOpen}
                       >
-                        <Icon name="clipboard-list" size={10} color={hasPendingQuestion ? '#7A5300' : 'var(--gold-700)'} />
+                        <Icon name={composerOpen ? 'x' : 'plus'} size={19} strokeWidth={2.5} />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => openComposerFor(chapter)}
-                      aria-label={composerOpen ? 'Cerrar' : 'Comentar, grabar una nota o adjuntar una foto en este capítulo'}
-                      aria-pressed={composerOpen}
-                      style={{
-                        position: 'absolute', bottom: -6, right: -8, width: 20, height: 20, borderRadius: '50%',
-                        background: composerOpen ? 'var(--accent-500)' : 'var(--surface-card)',
-                        border: '2px solid var(--surface-page)', boxShadow: 'var(--shadow-sm)',
-                        color: composerOpen ? 'var(--text-on-accent)' : 'var(--accent-600)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
-                      }}
-                    >
-                      <Icon name={composerOpen ? 'x' : 'plus'} size={11} />
-                    </button>
-                    {myBadge && (
-                      <div
-                        role="img"
-                        aria-label={`Tu emoción: ${myBadge.label}`}
-                        title={myBadge.label}
-                        style={{
-                          position: 'absolute', top: -7, right: -9, width: 20, height: 20, borderRadius: '50%',
-                          background: myBadge.bg, border: '2px solid var(--surface-page)', boxShadow: 'var(--shadow-sm)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11,
-                        }}
-                      >
-                        {myBadge.emoji}
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ textAlign: 'left' }}>
-                    <NodeLabel chapter={chapter} isCurrent={isCurrent} isDone={isDone} align="left" />
+                      {theme.id !== 'juntos' && <CompanionAvatars companions={chapterCompanions} size={26} />}
+                    </div>
                   </div>
                 </div>
-
-                {chapterCompanions.length > 0 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', margin: '2px 0' }}>
-                    <div />
-                    <div style={{ display: 'flex', justifyContent: 'center' }}>
-                      <CompanionAvatars companions={chapterCompanions} />
-                    </div>
-                    <div />
-                  </div>
-                )}
-
-                {badgesHere.length > 0 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', margin: '4px 0 0' }}>
-                    <div />
-                    <div />
-                    <ChapterBadgeChips badges={badgesHere} currentUserId={currentUserId} />
-                  </div>
-                )}
 
                 {spoilerWarning?.chapterId === chapter.id && (
                   <SpoilerWarning
                     label={spoilerWarning.label}
-                    href={`/club/${clubId}/comentarios?capitulo=${chapter.id}&libro=${clubBookId}`}
+                    href={spoilerHref(chapter)}
                     onDismiss={() => setSpoilerWarning(null)}
                   />
                 )}
 
-                {composerChapterId === chapter.id && (
+                {composerOpen && (
                   <ChapterCommentsPanel
                     clubBookId={clubBookId}
                     book={book}
@@ -522,90 +456,52 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
                   />
                 )}
 
-                {showSegmentAfter && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', height: 26 }}>
-                    <div />
-                    <div
-                      style={{
-                        width: 3, borderRadius: 2, justifySelf: 'center',
-                        background: segmentColored
-                          ? `linear-gradient(${nodeColor}, ${pathColor(nextOriginalIndex, currentIndex)})`
-                          : 'var(--neutral-200)',
-                      }}
-                    />
-                    <div />
-                  </div>
-                )}
-              </div>
+                {/* El título del volumen que empieza en el capítulo SIGUIENTE
+                    cierra esta fila, así el tramo de camino pasa por detrás
+                    y no queda cortado. */}
+                {volumeTitle(i + 1)}
+              </li>
             );
           })}
-        </div>
+        </ol>
 
-        <div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', height: 26 }}>
-            <div />
-            <div style={{ width: 3, borderLeft: `3px dashed ${isLastChapter ? 'var(--gold-500)' : 'var(--neutral-200)'}`, justifySelf: 'center' }} />
-            <div />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', alignItems: 'center', gap: 12 }}>
-            <div style={{ textAlign: 'right' }}>
-              {isLastChapter ? (
-                <>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--accent-500)' }}>¡Llegaste al final!</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Toca para terminarlo</div>
-                </>
-              ) : (
-                <div style={{ fontSize: 12.5, color: 'var(--text-tertiary)' }}>Fin del libro</div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={isLastChapter ? handleFinishTap : undefined}
-              disabled={!isLastChapter || finishPending}
-              aria-label={isLastChapter ? 'Marcar el libro como terminado' : 'Fin del libro — todavía no llegaste'}
-              style={{
-                width: 48, height: 48, borderRadius: '50%',
-                background: isLastChapter ? 'var(--gold-500)' : 'var(--surface-card)',
-                border: isLastChapter ? '3px dashed rgba(255,79,50,.4)' : '2px dashed var(--neutral-200)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', justifySelf: 'center',
-                cursor: isLastChapter && !finishPending ? 'pointer' : 'default', opacity: finishPending ? 0.7 : 1,
-              }}
-            >
-              <Icon name="book" size={20} color={isLastChapter ? '#7A3E00' : 'var(--text-tertiary)'} />
-            </button>
-            <div />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr' }}>
-            <div />
-            <div
-              style={{
-                textAlign: 'center', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, marginTop: 2,
-                color: isLastChapter ? '#7A3E00' : 'var(--text-tertiary)',
-              }}
-            >
-              FIN
-            </div>
-            <div />
-          </div>
-        </div>
-      </div>
+        <button
+          type="button"
+          className={`tc-fin${isLastChapter ? ' is-on' : ''}`}
+          onClick={isLastChapter ? handleFinishTap : undefined}
+          disabled={!isLastChapter || finishPending}
+          aria-label={isLastChapter ? 'Marcar el libro como terminado' : 'Fin del libro — todavía no llegaste'}
+        >
+          <FinArt theme={theme} isOn={isLastChapter} />
+          <span className="tc-fin-text">
+            <span className="tc-fin-word">Fin</span>
+            <span className="tc-fin-sub">{isLastChapter ? '¡Llegaste al final! Toca para terminarlo' : finText(theme)}</span>
+          </span>
+        </button>
+      </>
       )}
 
       {toast && (
-        <div
-          style={{
-            margin: '2px 18px 0', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6,
-            background: 'var(--neutral-900)', color: 'var(--hero-cream)', fontSize: 'var(--fs-xs)', fontWeight: 600,
-            padding: '7px 12px', borderRadius: 'var(--radius-pill)', boxShadow: 'var(--shadow-md)',
-          }}
-        >
+        <div role="status" className="tc-toast">
           <Icon name="check" size={12} color="var(--success)" />
           {toast}
         </div>
       )}
 
       {error && (
-        <div style={{ margin: '2px 18px 0', color: 'var(--danger)', fontSize: 'var(--fs-xs)' }}>{error}</div>
+        <div role="alert" className="tc-error">{error}</div>
+      )}
+
+      {showThemes && (
+        <ThemePicker
+          clubTheme={themes.club}
+          myTheme={themes.mine}
+          isAdmin={isAdmin}
+          error={themeError}
+          onPickMine={(id) => pickTheme({ mine: id }, () => setMyPathTheme(clubBookId, id))}
+          onPickClub={(id) => pickTheme({ club: id }, () => setClubPathTheme(clubBookId, id))}
+          onClose={() => setShowThemes(false)}
+        />
       )}
 
       {questionQueue && (
@@ -638,213 +534,105 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   );
 }
 
-// La tarjeta de arriba de Tu camino — une lo que antes eran dos bloques
-// (el encabezado del club, con volver/nombre/invitar/ajustes, y esta tira
-// del libro) en uno solo ("Variante C" de las maquetas). El botón de
-// volver queda afuera, en ClubScreen — es navegación de página, no
-// identidad del club/libro. Adentro: una fila de acciones (invitar,
-// ajustes, y el lápiz de editar si sos admin) agrupadas arriba a la
-// derecha, y debajo una tapa más grande con el club como una etiqueta de
-// color sobre el título — el libro pasa a ser lo protagonista, el club
-// queda como contexto. La reunión agendada, si hay, es su propio chip
-// debajo del título/autor (Variante A de la ronda anterior, ahora dentro
-// de esta misma tarjeta más grande).
-function BookInfoStrip({ book, meeting, clubId, clubBookId, clubName, pendingRequestCount, isAdmin, editMode, onToggleEdit }) {
-  if (editMode) return <BookInfoEditForm book={book} onDone={onToggleEdit} />;
+// El encabezado del libro: volver, las acciones (invitar, preferencias,
+// tema y, si eres admin, editar), la tapa con el título y el club, y la
+// reunión agendada si hay. Cambia de cara con el tema, igual que el camino.
+function BookInfoStrip({ book, meeting, clubId, clubBookId, clubName, pendingRequestCount, isAdmin, editMode, onBack, onOpenThemes, onToggleEdit }) {
+  const back = <IconButton aria-label="Volver a mis clubes" onClick={onBack}><Icon name="arrow-left" size={19} /></IconButton>;
+  if (editMode) {
+    return (
+      <>
+        <div className="tc-top" style={{ padding: '12px 18px 0' }}>{back}</div>
+        <BookInfoEditForm book={book} onDone={onToggleEdit} />
+      </>
+    );
+  }
+
+  // Los títulos muy largos bajan de tamaño para no comerse la pantalla.
+  const length = (book.title ?? '').length;
+  const longestWord = Math.max(0, ...(book.title ?? '').split(/\s+/).map((w) => w.length));
+  const size = length > 60 || longestWord > 15 ? ' is-xlong' : length > 34 || longestWord > 11 ? ' is-long' : '';
 
   return (
-    <div
-      style={{
-        position: 'relative', margin: '0 18px 4px', padding: '16px 14px 14px', borderRadius: 'var(--radius-lg)',
-        background: 'linear-gradient(180deg, var(--surface-card-alt), var(--surface-card))', boxShadow: 'var(--shadow-sm)',
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-        <InviteButton clubId={clubId} />
-        <PreferenciasIconButton clubId={clubId} clubBookId={clubBookId} pendingRequestCount={pendingRequestCount} />
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={onToggleEdit}
-            aria-label="Editar el libro, sus capítulos y volúmenes"
-            style={{
-              width: 30, height: 30, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
-              background: 'var(--surface-card)', border: '1px solid var(--border-default)', color: 'var(--accent-600)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            <Icon name="pencil" size={13} color="var(--accent-600)" />
-          </button>
-        )}
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-        <div
-          style={{
-            width: 52, height: 74, borderRadius: 7, flexShrink: 0, boxShadow: 'var(--shadow-sm)',
-            background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
-          }}
-        />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {clubName && (
-            <div
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4, background: 'var(--accent-50)', color: 'var(--accent-600)',
-                fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 'var(--radius-pill)', marginBottom: 6,
-                maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}
-            >
-              <Icon name="users" size={10} color="var(--accent-600)" />
-              {clubName}
-            </div>
-          )}
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-            {book.title}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
-            {book.author}
-          </div>
-          {meeting?.at && (
-            <div
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10, padding: '6px 10px',
-                borderRadius: 'var(--radius-pill)', background: 'var(--surface-sunken)', maxWidth: '100%',
-              }}
-            >
-              <Icon name="calendar" size={11} color="var(--text-secondary)" />
-              <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                {meeting.dateLabel}
-              </span>
-              <a
-                href={meeting.ctaHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ marginLeft: 4, flexShrink: 0, fontSize: 11, fontWeight: 700, color: 'var(--accent-600)', textDecoration: 'none', whiteSpace: 'nowrap' }}
-              >
-                {meeting.ctaLabel}
-              </a>
-            </div>
+    <header className={`tc-hero${book.cover_url ? '' : ' no-cover'}`}>
+      <div className="tc-top">
+        {back}
+        <div className="tc-topacts">
+          <InviteButton clubId={clubId} />
+          <PreferenciasIconButton clubId={clubId} clubBookId={clubBookId} pendingRequestCount={pendingRequestCount} />
+          <IconButton aria-label="Cambiar el tema del camino" onClick={onOpenThemes}><Icon name="palette" size={18} /></IconButton>
+          {isAdmin && (
+            <IconButton aria-label="Editar el libro, sus capítulos y volúmenes" onClick={onToggleEdit}><Icon name="pencil" size={18} /></IconButton>
           )}
         </div>
       </div>
-    </div>
-  );
-}
 
-function NodeLabel({ chapter, isCurrent, isDone, align }) {
-  const style = {
-    textAlign: align, lineHeight: 1.35, fontFamily: 'var(--font-body)',
-  };
-  if (isCurrent) {
-    return (
-      <div style={style}>
-        <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>Cap. {chapter.number}</div>
-        {chapter.title && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 1 }}>{chapter.title}</div>}
-        <div style={{ fontSize: 11, color: 'var(--accent-500)', fontWeight: 700, marginTop: 1, letterSpacing: '.02em' }}>AQUÍ VAS</div>
+      <div className="tc-book">
+        <div className="tc-cover" style={book.cover_url ? { backgroundImage: `url(${JSON.stringify(book.cover_url)})` } : undefined}>
+          {!book.cover_url && <Icon name="book-open" size={28} />}
+        </div>
+        <div className="tc-info">
+          {clubName && <div className="tc-club"><Icon name="users" size={15} /><span>{clubName}</span></div>}
+          <h1 className={`tc-booktitle${size}`}>{book.title}</h1>
+          <div className="tc-author">{book.author}</div>
+        </div>
       </div>
-    );
-  }
-  return (
-    <div style={{ ...style, fontSize: 12.5, color: isDone ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
-      Cap. {chapter.number}
-      {chapter.title && <><br />{chapter.title}</>}
-    </div>
+
+      {meeting?.at && (
+        <div className="tc-meet">
+          <Icon name="calendar" size={17} />
+          <span>{meeting.dateLabel}</span>
+          <a href={meeting.ctaHref} target="_blank" rel="noopener noreferrer">{meeting.ctaLabel}</a>
+        </div>
+      )}
+    </header>
   );
 }
 
-// Lo que va del lado libre de cada nodo (opuesto a la etiqueta del
-// capítulo): la pastilla de comentarios, si el capítulo tiene alguno — el
-// broche "+" para agregar algo vive sobre el propio nodo (ver más arriba),
-// no acá. Una sola pastilla — antes solo con el ícono de "comentario";
-// ahora, si entre los comentarios de este capítulo hay alguna nota de voz
-// y/o alguna foto o GIF, se les suma su propio ícono antes del total (mismo
-// color que el resto de la pastilla — ni "mic" ni "image" tienen un color
-// propio en ningún otro lugar de la app, así que no se les inventa uno
-// acá). No desglosa cuántos hay de cada tipo, solo cuáles hay.
-function SideExtras({ commentInfo, isAhead, onCommentTap, href }) {
+// Cuántos comentarios tiene el capítulo — solo la MUESTRA; para agregar
+// está el "+". Si hay alguna nota de voz o foto/GIF suma su ícono, sin
+// desglosar cuántas. En lo que todavía no lees no lleva directo: avisa
+// primero de los spoilers.
+function CommentPill({ commentInfo, isAhead, onCommentTap, href }) {
   if (!commentInfo?.total) return null;
   const { total, hasVoice, hasPhoto } = commentInfo;
   const label = `${total} ${total === 1 ? 'comentario' : 'comentarios'}`;
-  // Diseño pedido: siempre en dos líneas fijas, no un pill de una sola
-  // línea que a veces envuelve — arriba la fila de íconos, abajo el
-  // total, las dos alineadas al borde IZQUIERDO entre sí (alignItems
-  // 'flex-start'). Con contenido en columna, un radio de pill (999px) ya
-  // no tiene sentido — pasa a un radio de tarjeta chica (radius-md), más
-  // acorde a esta forma de chip de dos líneas que a una cápsula.
+  const content = (
+    <>
+      <Icon name={isAhead ? 'triangle-alert' : 'message-circle'} size={15} strokeWidth={2} />
+      {hasVoice && <Icon name="mic" size={14} strokeWidth={2} />}
+      {hasPhoto && <Icon name="image" size={14} strokeWidth={2} />}
+      <span>{total}</span>
+    </>
+  );
   return isAhead ? (
-    <button
-      type="button"
-      onClick={onCommentTap}
-      style={{
-        display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3,
-        background: 'var(--neutral-100)', border: '1px solid var(--neutral-200)',
-        borderRadius: 'var(--radius-md)', padding: '6px 10px', cursor: 'pointer',
-      }}
-    >
-      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        <Icon name="triangle-alert" size={11} color="var(--text-tertiary)" />
-        {hasVoice && <Icon name="mic" size={11} color="var(--text-tertiary)" />}
-        {hasPhoto && <Icon name="image" size={11} color="var(--text-tertiary)" />}
-      </span>
-      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{label}</span>
-    </button>
+    <button type="button" className="tc-com is-spoiler" onClick={onCommentTap} title={label} aria-label={`${label}, puede haber spoilers`}>{content}</button>
   ) : (
-    <Link
-      href={href}
-      style={{
-        display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3,
-        background: 'var(--surface-card)', border: '1px solid var(--border-default)',
-        borderRadius: 'var(--radius-md)', padding: '6px 10px', textDecoration: 'none',
-      }}
-    >
-      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        <Icon name="message-circle" size={11} color="var(--text-secondary)" />
-        {hasVoice && <Icon name="mic" size={11} color="var(--text-secondary)" />}
-        {hasPhoto && <Icon name="image" size={11} color="var(--text-secondary)" />}
-      </span>
-      <span style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{label}</span>
-    </Link>
+    <Link className="tc-com" href={href} title={label} aria-label={label}>{content}</Link>
   );
 }
 
-// El stack de avatares de compañeros que están en ESTE capítulo ("Quiénes
-// están leyendo", ver README) — solo se pide y se muestra si se tocó "Ver
-// compañeros". Hasta 4 avatares superpuestos; el resto queda en un "+N". El
-// `title` nativo (tooltip al pasar el mouse) lista los nombres — no hace
-// falta nada más elaborado para algo tan chico.
-function CompanionAvatars({ companions }) {
+// Los compañeros que van en ESTE capítulo. Hasta 4 avatares superpuestos;
+// el resto queda en un "+N". El `title` lista los nombres.
+function CompanionAvatars({ companions, size }) {
+  if (companions.length === 0) return null;
   const shown = companions.slice(0, 4);
   const extra = companions.length - shown.length;
-  const names = companions.map((c) => c.displayName).join(', ');
+  const names = `Van aquí: ${companions.map((c) => c.displayName).join(', ')}`;
   return (
-    <div title={`Leyendo acá: ${names}`} style={{ display: 'flex', alignItems: 'center' }}>
-      {shown.map((c, i) => (
-        <div key={c.profileId} style={{ marginLeft: i === 0 ? 0 : -8, borderRadius: '50%', border: '2px solid var(--surface-page)', lineHeight: 0 }}>
-          <Avatar name={c.displayName} src={c.avatarUrl} size={22} />
-        </div>
+    <div className="tc-avs" role="img" aria-label={names} title={names} style={{ '--av': `${size}px` }}>
+      {shown.map((c) => (
+        <span key={c.profileId}><Avatar name={c.displayName} src={c.avatarUrl} size={size - 4} /></span>
       ))}
-      {extra > 0 && (
-        <div
-          style={{
-            marginLeft: -8, width: 22, height: 22, borderRadius: '50%', background: 'var(--neutral-200)',
-            border: '2px solid var(--surface-page)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 9, fontWeight: 700, color: 'var(--text-secondary)',
-          }}
-        >
-          +{extra}
-        </div>
-      )}
+      {extra > 0 && <span className="tc-avmore">+{extra}</span>}
     </div>
   );
 }
 
 // Las emociones de este capítulo, en una oración por tipo — "A Camila
-// le rompió el corazón", "Te enganchó a ti y a Camila" si vos también
-// la pusiste (ver badgeSentence, chapterBadges.js). La propia ya se ve
-// además en el broche del nodo; acá igual se nombra ("Te...") porque
-// la burbuja cuenta entre quiénes, no es solo un recordatorio de la
-// propia. Agrupadas por tipo, no por persona, para no llenar la fila
-// si varios eligieron lo mismo.
+// le rompió el corazón", "Te enganchó a ti y a Camila" si tú también la
+// pusiste (ver badgeSentence, chapterBadges.js). Agrupadas por tipo, no
+// por persona, para no llenar la fila si varios eligieron lo mismo.
 function ChapterBadgeChips({ badges, currentUserId }) {
   const byKind = new Map();
   for (const b of badges) {
@@ -855,20 +643,14 @@ function ChapterBadgeChips({ badges, currentUserId }) {
   const includesMe = new Set(badges.filter((b) => b.profileId === currentUserId).map((b) => b.kind));
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+    <div className="tc-chips">
       {[...byKind.entries()].map(([kind, otherNames]) => {
         const type = badgeTypeOf(kind);
         if (!type) return null;
         return (
-          <div
-            key={kind}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 5, padding: '3px 9px', borderRadius: 'var(--radius-pill)',
-              background: type.bg, fontSize: 11, color: type.text, fontWeight: 600,
-            }}
-          >
+          <span key={kind} style={{ background: type.bg, color: type.text }}>
             {type.emoji} {badgeSentence(kind, otherNames, includesMe.has(kind))}
-          </div>
+          </span>
         );
       })}
     </div>

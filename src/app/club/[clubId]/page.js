@@ -1,7 +1,7 @@
 import { redirect, notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getMyClubs, getPrincipalClubBook } from '@/lib/activeClub';
-import { getClubHeroExtras, getChapterCommentCounts, getChapterBadges, getChaptersWithQuestions, getClubOtherBooks } from '@/lib/clubDetail';
+import { getClubHeroExtras, getChapterCommentCounts, getChapterBadges, getChaptersWithQuestions, getClubOtherBooks, getPathThemes } from '@/lib/clubDetail';
 import { getClubMembersProgress } from '@/app/actions/clubs';
 import { ClubScreen } from '@/screens/ClubScreen.jsx';
 
@@ -68,7 +68,7 @@ export default async function Page({ params, searchParams }) {
     );
   }
 
-  const [heroExtras, commentCounts, chapterBadges, companionsResult, questionsByChapter, otherBooks] = await Promise.all([
+  const [heroExtras, commentCounts, chapterBadges, companionsResult, questionsByChapter, otherBooks, pathThemes] = await Promise.all([
     // Chapters, volumes, mi progreso, mi reseña, actividad reciente y
     // solicitudes pendientes — ver src/lib/clubDetail.js.
     getClubHeroExtras(supabase, { clubId, clubBookId: clubBook.id, userId: user.id, isAdmin }),
@@ -88,6 +88,8 @@ export default async function Page({ params, searchParams }) {
     // Los demás libros del club — en paralelo y/o archivados (migración
     // 060) — para "Otros libros del club", deslizando a la izquierda.
     getClubOtherBooks(supabase, clubId, clubBook.id),
+    // Con qué tema se dibuja Tu camino (migración 073).
+    getPathThemes(supabase, clubBook.id, user.id),
   ]);
 
   return (
@@ -106,6 +108,7 @@ export default async function Page({ params, searchParams }) {
       companions={companionsResult.members}
       pendingQuestionChapterIds={questionsByChapter.pending}
       answeredQuestionChapterIds={questionsByChapter.answered}
+      pathThemes={pathThemes}
       otherBooks={otherBooks}
     />
   );

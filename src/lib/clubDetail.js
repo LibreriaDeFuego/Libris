@@ -1,4 +1,5 @@
 import { buildClubActivity } from '@/lib/clubActivity';
+import { isPathTheme } from '@/lib/pathThemes';
 
 // Todo lo que necesitan "Tu camino" y "Actividad del club" para UN libro
 // puntual del club (el que se esté mirando — principal o en paralelo, se
@@ -97,7 +98,7 @@ export async function getClubProgressSummary(supabase, { clubBookId, userId }) {
 //
 // El total sigue siendo el mismo de siempre (todo tipo salvo reseña); acá
 // se suma, por capítulo, si ADEMÁS hay alguna nota de voz y/o algún
-// comentario de texto con foto/GIF — la pastilla (SideExtras, ChapterPath)
+// comentario de texto con foto/GIF — la pastilla (CommentPill, ChapterPath)
 // los muestra como íconos junto al total, sin desglosar cuántos hay de
 // cada uno.
 //
@@ -241,4 +242,20 @@ export async function getChaptersWithQuestions(supabase, clubBookId, userId) {
   for (const chapterId of pending) answered.delete(chapterId);
 
   return { pending: [...pending], answered: [...answered] };
+}
+
+// El tema de "Tu camino" para este libro (migración 073): el que fijó un
+// administrador y el propio, cada uno en null si nadie eligió (o si guarda
+// un nombre que la app ya no conoce). Son consultas aparte a propósito: si
+// la migración todavía no corrió, fallan solas y el camino se ve con el
+// tema de siempre, en vez de tumbar la pantalla del club.
+export async function getPathThemes(supabase, clubBookId, userId) {
+  const [{ data: clubRow }, { data: myRow }] = await Promise.all([
+    supabase.from('club_books').select('theme').eq('id', clubBookId).maybeSingle(),
+    supabase.from('club_book_themes').select('theme').eq('club_book_id', clubBookId).eq('profile_id', userId).maybeSingle(),
+  ]);
+  return {
+    club: isPathTheme(clubRow?.theme) ? clubRow.theme : null,
+    mine: isPathTheme(myRow?.theme) ? myRow.theme : null,
+  };
 }
