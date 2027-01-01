@@ -3,8 +3,9 @@
    se resuelve con las variables --t-*; lo demás son ajustes puntuales.
 
    Cada tema define sus variables también en `.app-col:has(...)`: así el
-   fondo de la página y la barra de abajo (AppShell.jsx) acompañan al tema
-   desde el primer pintado, sin esperar a JavaScript.
+   fondo de la página (AppShell.jsx) acompaña al tema desde el primer
+   pintado, sin esperar a JavaScript. La barra de abajo no cambia nunca: es
+   igual en todos los temas.
 
    Los `!important` de .tc-top son a propósito: IconButton trae sus estilos
    en línea y es la única forma de pintarlos desde el tema sin sumarle
@@ -130,7 +131,7 @@
   --t-h1: 42px; --t-h1l: 1; --t-h2: 32px; --t-cw: 118px; --t-club: #595959; --t-nocover: #C8102E;
   --t-bdg-bg: #C8102E; --t-dot-on: #161616; --t-dot-off: #C4C4C4; --t-r: 0px;
   --t-q-fg: #C8102E; --t-qd: transparent; --t-qd-fg: #767676;
-  --t-tab-bg: #FFFFFF; --t-tab-on: #C8102E; --t-tab-off: #161616; --t-tab-line: 1px solid #161616;
+ 
 }
 .tc[data-tema="indice"] {
   .tc-hero { padding: 18px 24px 4px; }
@@ -183,7 +184,7 @@
   --t-h1: 29px; --t-h2: 27px; --t-cw: 112px; --t-cr: 4px 10px 10px 4px; --t-nocover: #2A1030;
   --t-ib-bg: #FFEDE6; --t-bdg-bg: #2A1030; --t-dot-on: #2A1030; --t-dot-off: #D9A79B;
   --t-com: #FFFFFF; --t-q: #FFB81F; --t-qd: #C98600; --t-plus: #FFD3DD; --t-vol: #A82A12; --t-here: #B3290B; --t-cap: #5E3A56;
-  --t-ts: 18px; --t-tsc: 24px; --t-tab-bg: #2A1030; --t-tab-on: #FFB81F; --t-tab-off: #F3D9E2; --t-tab-line: 0;
+  --t-ts: 18px; --t-tsc: 24px;
   --rail: 152px; --t-cy: 34px; --t-cyc: 58px;
 }
 .tc[data-tema="curva"] {
@@ -217,7 +218,7 @@
   --t-disp: 'Alegreya', Georgia, serif; --t-body: 'Alegreya Sans', 'Gill Sans', sans-serif; --t-dw: 500;
   --t-h1: 42px; --t-h1l: 1; --t-ib-bg: #15100E; --t-ib-r: 12px; --t-bdg-bg: #FFE11A; --t-bdg-fg: #15100E; --t-club: #C2B2A4; --t-nocover: #3A2E28;
   --t-dot-on: #FFE11A; --t-dot-off: #6B5A50; --t-r: 12px; --t-q-fg: #FFE11A; --t-qd: transparent; --t-qd-fg: #C2B2A4; --t-plus: #332722;
-  --t-ts: 20px; --t-tsc: 27px; --t-tab-bg: #231A16; --t-tab-on: #FFE11A; --t-tab-off: #F7EFE6; --t-tab-line: 0; --t-fin: 52px;
+  --t-ts: 20px; --t-tsc: 27px; --t-fin: 52px;
 }
 .tc[data-tema="portada"] {
   .tc-book { flex-direction: column; align-items: stretch; gap: 0; }
@@ -262,7 +263,7 @@
   --t-disp: 'Archivo', 'Helvetica Neue', sans-serif; --t-body: 'Archivo', 'Helvetica Neue', sans-serif; --t-dw: 800;
   --t-h1: 33px; --t-h1l: 1; --t-cw: 124px; --t-nocover: #1F4E9E; --t-ib-bg: #FFFFFF; --t-ib-r: 8px; --t-bdg-bg: #FF4F32; --t-bdg-fg: #14213D;
   --t-dot-on: #14213D; --t-dot-off: #9DB0BF; --t-r: 8px; --t-q: #FFC93F; --t-q-fg: #14213D; --t-plus: rgba(255, 255, 255, .22); --t-av: #FFFFFF;
-  --t-ts: 17px; --t-tsc: 30px; --t-tab-bg: #FFFFFF; --t-tab-on: #14213D; --t-tab-off: #43536B; --t-tab-line: 0; --t-fin: 26px;
+  --t-ts: 17px; --t-tsc: 30px; --t-fin: 26px;
 }
 .tc[data-tema="lomos"] {
   .tc-booktitle, .tc-h2 { font-stretch: 75%; }
@@ -311,7 +312,7 @@
   --t-disp: 'Rokkitt', Georgia, serif; --t-body: 'Public Sans', 'Helvetica Neue', sans-serif; --t-dw: 700; --t-tw: 600;
   --t-h1: 31px; --t-h1l: 1; --t-h2: 30px; --t-cw: 96px; --t-nocover: #14342B; --t-ib-bg: #FFFFFF; --t-ib-r: 0; --t-ib-line: 2px solid #14342B; --t-bdg-bg: #D9381E;
   --t-dot-on: #14342B; --t-dot-off: #8FB595; --t-r: 0px; --t-com: #FFFFFF; --t-com-sh: inset 0 0 0 2px #14342B; --t-q: #FFC93F; --t-qd: #14342B; --t-plus: #14342B; --t-plus-fg: #FFFFFF;
-  --t-vol: #A3240D; --t-here: #B3280F; --t-ts: 21px; --t-tsc: 27px; --t-tab-bg: #FFFFFF; --t-tab-on: #B3280F; --t-tab-off: #14342B; --t-tab-line: 2px solid #14342B;
+  --t-vol: #A3240D; --t-here: #B3280F; --t-ts: 21px; --t-tsc: 27px;
   --rail: 150px; --t-cy: 36px; --t-cyc: 62px;
 }
 .tc[data-tema="mapa"] {
@@ -338,7 +339,7 @@
   --t-disp: 'Overpass', 'Helvetica Neue', sans-serif; --t-body: 'Overpass', 'Helvetica Neue', sans-serif; --t-dw: 800; --t-tw: 700;
   --t-h1: 28px; --t-h2: 27px; --t-cw: 92px; --t-nocover: #0057B8; --t-ib-bg: #2B3642; --t-ib-fg: #FFFFFF; --t-ib-r: 6px; --t-bdg-bg: #FFC93F; --t-bdg-fg: #111820; --t-club: #FFC93F;
   --t-dot-on: #111820; --t-dot-off: #B9C2CB; --t-r: 6px; --t-chip-r: 5px; --t-com: #EDF0F3; --t-q: #FFC93F; --t-qd: #C99400; --t-plus: #111820; --t-plus-fg: #FFFFFF; --t-here: #B3280F;
-  --t-ts: 19px; --t-tsc: 26px; --t-tab-bg: #111820; --t-tab-on: #FFC93F; --t-tab-off: #FFFFFF; --t-tab-line: 0; --t-fin: 26px; --t-cy: 34px; --t-cyc: 48px;
+  --t-ts: 19px; --t-tsc: 26px; --t-fin: 26px; --t-cy: 34px; --t-cyc: 48px;
 }
 .tc[data-tema="linea"] {
   .tc-hero { background: #111820; color: #fff; padding-bottom: 0; }
@@ -378,7 +379,7 @@
   --t-h1: 33px; --t-h1l: 1.08; --t-h2: 29px; --t-cw: 118px; --t-nocover: #39306B; --t-club: #C3CAFF; --t-ib-bg: #232B66; --t-bdg-bg: #F6EFCB; --t-bdg-fg: #10163F;
   --t-dot-on: #F6EFCB; --t-dot-off: #5660A6; --t-com: #2B3478; --t-q: #FFB088; --t-q-fg: #10163F; --t-qd: #FFB088; --t-qd-fg: #FFB088; --t-plus: #2B3478;
   --t-vol: #C3CAFF; --t-here: #FFB088; --t-cap: #C3CAFF; --t-ts: 20px; --t-tsc: 27px;
-  --t-tab-bg: #090D2B; --t-tab-on: #F6EFCB; --t-tab-off: #C3CAFF; --t-tab-line: 0;
+ 
 }
 .tc[data-tema="lunas"] {
   background: #10163F radial-gradient(circle at 20px 30px, #8D97DB 1px, transparent 1.6px) 0 0 / 97px 131px;
@@ -415,7 +416,7 @@
   --t-disp: 'Courier Prime', 'Courier New', monospace; --t-body: 'Courier Prime', 'Courier New', monospace; --t-dw: 700;
   --t-h1: 21px; --t-h1l: 1.15; --t-h2: 25px; --t-cw: 104px; --t-nocover: #1F4E9E; --t-ib-bg: #FFF9E6; --t-ib-r: 4px; --t-bdg-bg: #C2281D;
   --t-dot-on: #1D2B3A; --t-dot-off: #B7AD8C; --t-r: 4px; --t-chip-r: 3px; --t-q: #FFC93F; --t-qd: #8A6A00; --t-av: #FBF3D9; --t-vol: #A31D13;
-  --t-ts: 17px; --t-tsc: 23px; --t-tab-bg: #FFF9E6; --t-tab-on: #A31D13; --t-tab-off: #1D2B3A; --t-tab-line: 0; --t-fin: 30px;
+  --t-ts: 17px; --t-tsc: 23px; --t-fin: 30px;
 }
 .tc[data-tema="ficha"] {
   .tc-hero { padding: 18px 12px 0; gap: 0; }
@@ -461,7 +462,7 @@
   --t-disp: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; --t-body: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; --t-dw: 800;
   --t-h1: 27px; --t-h1l: 1.02; --t-h2: 29px; --t-cw: 92px; --t-cr: 12px; --t-nocover: #FF6A4D; --t-ib-bg: #FFFFFF; --t-ib-r: 16px; --t-bdg-bg: #D63A1E;
   --t-dot-on: #101A3A; --t-dot-off: #7F9BD6; --t-r: 16px; --t-q: #FFD34E; --t-qd: #C98600; --t-plus: #101A3A; --t-plus-fg: #FFFFFF; --t-av: #FFFFFF;
-  --t-ts: 20px; --t-tsc: 29px; --t-tab-bg: #FFFFFF; --t-tab-on: #B3280F; --t-tab-off: #101A3A; --t-tab-line: 0; --t-fin: 28px; --t-cy: 24px; --t-cyc: 34px;
+  --t-ts: 20px; --t-tsc: 29px; --t-fin: 28px; --t-cy: 24px; --t-cyc: 34px;
 }
 .tc[data-tema="juntos"] {
   .tc-hero { padding: 18px 16px 0; gap: 14px; }
@@ -497,7 +498,7 @@
   --t-disp: 'Big Shoulders Display', Impact, sans-serif; --t-body: 'Instrument Sans', 'Helvetica Neue', sans-serif; --t-dw: 800;
   --t-h1: 44px; --t-h1l: .95; --t-h2: 33px; --t-cw: 112px; --t-nocover: #F5593A; --t-club: #FFD23F; --t-ib-bg: #E6F2EF; --t-ib-fg: #0B2B2E; --t-bdg-bg: #FFD23F; --t-bdg-fg: #0B2B2E;
   --t-dot-on: #FFD23F; --t-dot-off: #4E8286; --t-q: #FFD23F; --t-qd: #0B2B2E; --t-plus: #0B2B2E; --t-plus-fg: #FFFFFF; --t-av: #FFFFFF; --t-vol: #FFD23F;
-  --t-tab-bg: #082F33; --t-tab-on: #FFD23F; --t-tab-off: #E6F2EF; --t-tab-line: 0; --t-fin: 42px;
+  --t-fin: 42px;
 }
 .tc[data-tema="acordeon"] {
   .tc-book { align-items: flex-end; }
@@ -539,7 +540,7 @@
   --t-disp: 'Grenze Gotisch', Georgia, serif; --t-body: 'Grenze', Georgia, serif; --t-dw: 600;
   --t-h1: 52px; --t-h1l: .95; --t-h2: 38px; --t-cw: 96px; --t-nocover: #C92A2A; --t-club: #F2E9F7; --t-ib-bg: #3A2F60; --t-ib-r: 8px; --t-bdg-bg: #FFC24A; --t-bdg-fg: #17122B;
   --t-dot-on: #FFC24A; --t-dot-off: #5A4C86; --t-r: 8px; --t-com: #3F3469; --t-q: #FFC24A; --t-q-fg: #17122B; --t-qd: #FFC24A; --t-qd-fg: #FFC24A; --t-plus: #3F3469; --t-av: #2B2348;
-  --t-here: #FFC24A; --t-cap: #D5C6EA; --t-vol: #FFC24A; --t-tab-bg: #0E0A1C; --t-tab-on: #FFC24A; --t-tab-off: #D5C6EA; --t-tab-line: 0; --t-fin: 44px;
+  --t-here: #FFC24A; --t-cap: #D5C6EA; --t-vol: #FFC24A; --t-fin: 44px;
 }
 .tc[data-tema="ventanas"] {
   .tc-hero { overflow: hidden; }
@@ -572,7 +573,7 @@
   --t-disp: 'Special Elite', 'Courier New', monospace; --t-body: 'Work Sans', 'Helvetica Neue', sans-serif;
   --t-h1: 26px; --t-h1l: 1.1; --t-h2: 27px; --t-cw: 104px; --t-nocover: #1C2226; --t-ib-bg: #3B4B55; --t-ib-r: 3px; --t-bdg-bg: #FFD84A; --t-bdg-fg: #1C2226; --t-meet-link: #B51F1B;
   --t-dot-on: #FFD84A; --t-dot-off: #64757F; --t-r: 3px; --t-chip-r: 2px; --t-com-sh: inset 0 0 0 1.5px #A8A38F; --t-q: #FFD84A; --t-qd: #1C2226; --t-plus: #1C2226; --t-plus-fg: #FFFFFF; --t-av: #FFFFFF;
-  --t-here: #8E1512; --t-cap: #4B4F50; --t-vol: #FFD84A; --t-ts: 17px; --t-tsc: 22px; --t-tab-bg: #151E23; --t-tab-on: #FFD84A; --t-tab-off: #CBD5DA; --t-tab-line: 0; --t-fin: 34px;
+  --t-here: #8E1512; --t-cap: #4B4F50; --t-vol: #FFD84A; --t-ts: 17px; --t-tsc: 22px; --t-fin: 34px;
   --rail: 112px; --t-cy: 38px; --t-cyc: 60px;
 }
 .tc[data-tema="pista"] {
@@ -606,7 +607,7 @@
   --t-disp: 'Bodoni Moda', Didot, serif; --t-body: 'Mulish', 'Helvetica Neue', sans-serif; --t-dw: 600;
   --t-h1: 42px; --t-h1l: 1; --t-h2: 32px; --t-cw: 108px; --t-nocover: #1E6B45; --t-ib-bg: #FFFFFF; --t-bdg-bg: #2C1745; --t-meet-link: #B01E48;
   --t-dot-on: #2C1745; --t-dot-off: #B39BD3; --t-com: #FFFFFF; --t-q: #FFC93F; --t-qd: #C98600; --t-plus: #1E6B45; --t-plus-fg: #FFFFFF; --t-av: #FFFFFF;
-  --t-here: #8C1A3E; --t-vol: #8C1A3E; --t-ts: 22px; --t-tsc: 29px; --t-tab-bg: #FFFFFF; --t-tab-on: #B01E48; --t-tab-off: #2C1745; --t-tab-line: 0;
+  --t-here: #8C1A3E; --t-vol: #8C1A3E; --t-ts: 22px; --t-tsc: 29px;
   --rail: 150px; --t-cy: 36px; --t-cyc: 60px;
 }
 .tc[data-tema="jardin"] {
@@ -639,7 +640,7 @@
   --t-disp: 'Chakra Petch', 'Helvetica Neue', sans-serif; --t-body: 'Chakra Petch', 'Helvetica Neue', sans-serif; --t-dw: 700; --t-tw: 600;
   --t-h1: 29px; --t-h1l: 1.03; --t-cw: 96px; --t-nocover: #F2541B; --t-ib-bg: #F0F1ED; --t-ib-r: 10px; --t-ib-sh: inset 0 -4px 0 #8C908B; --t-bdg-bg: #F2541B; --t-bdg-fg: #191B1C; --t-meet-link: #FFB35C;
   --t-dot-on: #191B1C; --t-dot-off: #8C908B; --t-r: 10px; --t-chip-r: 5px; --t-com: #F0F1ED; --t-q: #FFC93F; --t-qd: #A87900; --t-plus: #191B1C; --t-plus-fg: #FFFFFF; --t-av: #FFFFFF;
-  --t-ts: 17px; --t-tsc: 24px; --t-tab-bg: #191B1C; --t-tab-on: #FFB35C; --t-tab-off: #F0F1ED; --t-tab-line: 0; --t-fin: 34px;
+  --t-ts: 17px; --t-tsc: 24px; --t-fin: 34px;
 }
 .tc[data-tema="panel"] {
   .tc-hero { padding: 16px 14px 0; gap: 0; }
@@ -676,7 +677,7 @@
   --t-disp: 'Yeseva One', Georgia, serif; --t-body: 'Jost', 'Trebuchet MS', sans-serif;
   --t-h1: 32px; --t-h2: 30px; --t-cw: 106px; --t-nocover: #0E6E8C; --t-ib-bg: #FFF4DC; --t-bdg-bg: #D9402A;
   --t-dot-on: #0B2940; --t-dot-off: #6DB5C4; --t-ts: 18px; --t-tsc: 25px; --t-qd: currentColor;
-  --t-tab-bg: #FFF4DC; --t-tab-on: #A62A16; --t-tab-off: #0B2940; --t-tab-line: 0; --t-fin: 40px;
+  --t-fin: 40px;
 }
 /* Bajo el agua la página termina en la arena, que se ilumina al llegar. */
 .app-col:has(.tc[data-tema="profundidad"] .tc-fin.is-on) { --t-end: #FFD98A; }
@@ -719,7 +720,7 @@
   --t-disp: 'Abril Fatface', Georgia, serif; --t-body: 'Poppins', 'Trebuchet MS', sans-serif;
   --t-h1: 28px; --t-h2: 30px; --t-cw: 104px; --t-nocover: #D11F3A; --t-ib-bg: #FFFFFF; --t-ib-fg: #16161D; --t-ib-r: 10px; --t-bdg-bg: #D11F3A; --t-meet-link: #B5152E;
   --t-dot-on: #FFD15C; --t-dot-off: #6F8AD6; --t-r: 10px; --t-com: #EDF1FB; --t-q: #F0B429; --t-qd: #B07A00; --t-plus: #1B3FA0; --t-plus-fg: #FFFFFF; --t-av: #FFFFFF;
-  --t-here: #B5152E; --t-vol: #FFD15C; --t-ts: 18px; --t-tsc: 26px; --t-tab-bg: #FFFFFF; --t-tab-on: #B5152E; --t-tab-off: #16161D; --t-tab-line: 0; --t-fin: 40px;
+  --t-here: #B5152E; --t-vol: #FFD15C; --t-ts: 18px; --t-tsc: 26px; --t-fin: 40px;
 }
 .tc[data-tema="baraja"] {
   overflow-x: clip;
@@ -762,7 +763,7 @@
   --t-disp: 'Gochi Hand', cursive; --t-body: 'Nunito Sans', 'Trebuchet MS', sans-serif;
   --t-h1: 42px; --t-h1l: .92; --t-h2: 38px; --t-cw: 98px; --t-nocover: #1E7A56; --t-ib-bg: #FFFFFF; --t-ib-sh: inset 0 0 0 2px #1E2A5A; --t-bdg-bg: #D42E52; --t-meet-link: #1E2A5A;
   --t-dot-on: #1E2A5A; --t-dot-off: #AEB6C6; --t-com: #FFFFFF; --t-com-sh: inset 0 0 0 1.5px #AEB6C6; --t-q: #FFE14D; --t-qd: #C7A500; --t-plus: #1E2A5A; --t-plus-fg: #FFFFFF; --t-av: #FFFFFF;
-  --t-here: #B01F42; --t-vol: #B01F42; --t-ts: 27px; --t-tsc: 40px; --t-tab-bg: #FFFFFF; --t-tab-on: #B01F42; --t-tab-off: #1E2A5A; --t-tab-line: 2px solid #1E2A5A; --t-fin: 58px;
+  --t-here: #B01F42; --t-vol: #B01F42; --t-ts: 27px; --t-tsc: 40px; --t-fin: 58px;
 }
 .tc[data-tema="cuaderno"] {
   padding-left: 30px;
