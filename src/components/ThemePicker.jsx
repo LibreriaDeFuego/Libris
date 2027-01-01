@@ -71,7 +71,7 @@ export function ThemePicker({ clubTheme, myTheme, isAdmin, error, onPickMine, on
           </button>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '14px 10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px 12px' }}>
           {PATH_THEMES.map((t) => {
             const selected = t.id === selectedId;
             return (

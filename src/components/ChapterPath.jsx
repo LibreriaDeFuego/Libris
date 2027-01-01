@@ -14,7 +14,7 @@ import { AddChapterModal, EditableChapterList, BookInfoEditForm } from '@/compon
 import { InviteButton } from '@/components/InviteButton';
 import { PreferenciasIconButton } from '@/components/PreferenciasIconButton';
 import { ThemePicker } from '@/components/ThemePicker';
-import { NodeArt, Segment, FinArt, finText, rowVars } from '@/components/ChapterPathArt';
+import { NodeArt, PathBend, FinArt, finText, rowVars } from '@/components/ChapterPathArt';
 import { setMyPathTheme, setClubPathTheme } from '@/app/actions/temas';
 import { pathThemeOf, pathThemeFontUrl } from '@/lib/pathThemes';
 import { badgeTypeOf, badgeSentence } from '@/lib/chapterBadges';
@@ -183,20 +183,15 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
     return key == null ? 'Sin volumen' : (sortedVolumes.find((v) => v.id === key)?.name ?? 'Sin volumen');
   }
   const showVolumeHeaders = new Set(chapters.map((c) => volumeKeyOf(c))).size > 1;
-  // En qué lugar está el volumen de un capítulo (-1 si no tiene).
-  function volumeIndexOf(chapter) {
-    return sortedVolumes.findIndex((v) => v.id === volumeKeyOf(chapter));
-  }
   // El título de sección, solo si el capítulo `i` es el primero de su
-  // volumen. Hereda lo que el tema le pinte a ese capítulo (el color de la
-  // línea, la profundidad del agua).
+  // volumen.
   function volumeTitle(i) {
     const chapter = path[i];
     if (!showVolumeHeaders || !chapter) return null;
     const key = volumeKeyOf(chapter);
     if (i > 0 && volumeKeyOf(path[i - 1]) === key) return null;
     return (
-      <div className="tc-vol" style={rowVars(theme, i, path.length, volumeIndexOf(chapter))}>
+      <div className="tc-vol">
         <span>{volumeLabelOf(key)}</span>
       </div>
     );
@@ -370,10 +365,11 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
             return (
               <li
                 key={chapter.id}
-                className={`tc-item ${state}${i === currentIndex - 1 ? ' before-current' : ''}`}
-                style={rowVars(theme, i, path.length, volumeIndexOf(chapter))}
+                className={`tc-item ${state}`}
+                data-side={i % 2 ? 'l' : 'r'}
+                style={rowVars(theme, i, path.length)}
               >
-                <Segment theme={theme} i={i} total={path.length} colored={i < currentIndex || (isCurrent && isLastChapter)} />
+                <PathBend theme={theme} colored={i < currentIndex || (isCurrent && isLastChapter)} />
                 <div className="tc-row">
                   <div className="tc-rail">
                     <button
@@ -385,9 +381,8 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
                       aria-current={isCurrent ? 'step' : undefined}
                       aria-label={`Cap. ${chapter.number}${chapter.title ? `, ${chapter.title}` : ''}${isCurrent ? ' (tu capítulo actual)' : isDone ? ' (leído)' : ''}`}
                     >
-                      <NodeArt theme={theme} i={i} total={path.length} number={chapter.number} isDone={isDone} isCurrent={isCurrent} />
+                      <NodeArt theme={theme} i={i} total={path.length} number={chapter.number} />
                     </button>
-                    {theme.id === 'juntos' && <CompanionAvatars companions={chapterCompanions} size={48} />}
                   </div>
 
                   <div className="tc-body">
@@ -398,7 +393,7 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
                       {isCurrent && <span className="tc-here">Aquí vas</span>}
                       {isDone && <span className="tc-read"><Icon name="check" size={14} strokeWidth={3} />Leído</span>}
                       {chapter.title && <span className="tc-cap">Cap. {chapter.number}</span>}
-                      <span className="tc-name"><span>{name}</span></span>
+                      <span className={`tc-name${lengthClass(name, 17, 9)}`}><span>{name}</span></span>
                     </button>
 
                     {badgesHere.length > 0 && <ChapterBadgeChips badges={badgesHere} currentUserId={currentUserId} />}
@@ -430,7 +425,7 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
                       >
                         <Icon name={composerOpen ? 'x' : 'plus'} size={19} strokeWidth={2.5} />
                       </button>
-                      {theme.id !== 'juntos' && <CompanionAvatars companions={chapterCompanions} size={26} />}
+                      <CompanionAvatars companions={chapterCompanions} size={26} signed={theme.id === 'ficha'} />
                     </div>
                   </div>
                 </div>
@@ -534,6 +529,15 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   );
 }
 
+// Los títulos largos, o con una palabra muy larga, bajan de tamaño en dos
+// pasos para no comerse la pantalla (chapterThemes.css).
+function lengthClass(text, maxLength, maxWord) {
+  const length = (text ?? '').length;
+  const longestWord = Math.max(0, ...(text ?? '').split(/\s+/).map((w) => w.length));
+  if (length > maxLength * 1.75 || longestWord > maxWord + 4) return ' is-xlong';
+  return length > maxLength || longestWord > maxWord ? ' is-long' : '';
+}
+
 // El encabezado del libro: volver, las acciones (invitar, preferencias,
 // tema y, si eres admin, editar), la tapa con el título y el club, y la
 // reunión agendada si hay. Cambia de cara con el tema, igual que el camino.
@@ -547,11 +551,6 @@ function BookInfoStrip({ book, meeting, clubId, clubBookId, clubName, pendingReq
       </>
     );
   }
-
-  // Los títulos muy largos bajan de tamaño para no comerse la pantalla.
-  const length = (book.title ?? '').length;
-  const longestWord = Math.max(0, ...(book.title ?? '').split(/\s+/).map((w) => w.length));
-  const size = length > 60 || longestWord > 15 ? ' is-xlong' : length > 34 || longestWord > 11 ? ' is-long' : '';
 
   return (
     <header className={`tc-hero${book.cover_url ? '' : ' no-cover'}`}>
@@ -573,7 +572,7 @@ function BookInfoStrip({ book, meeting, clubId, clubBookId, clubName, pendingReq
         </div>
         <div className="tc-info">
           {clubName && <div className="tc-club"><Icon name="users" size={15} /><span>{clubName}</span></div>}
-          <h1 className={`tc-booktitle${size}`}>{book.title}</h1>
+          <h1 className={`tc-booktitle${lengthClass(book.title, 34, 9)}`}>{book.title}</h1>
           <div className="tc-author">{book.author}</div>
         </div>
       </div>
@@ -613,12 +612,21 @@ function CommentPill({ commentInfo, isAhead, onCommentTap, href }) {
 }
 
 // Los compañeros que van en ESTE capítulo. Hasta 4 avatares superpuestos;
-// el resto queda en un "+N". El `title` lista los nombres.
-function CompanionAvatars({ companions, size }) {
+// el resto queda en un "+N". El `title` lista los nombres. `signed` los
+// escribe como firmas en vez de dibujar avatares (La ficha).
+function CompanionAvatars({ companions, size, signed = false }) {
   if (companions.length === 0) return null;
   const shown = companions.slice(0, 4);
   const extra = companions.length - shown.length;
   const names = `Van aquí: ${companions.map((c) => c.displayName).join(', ')}`;
+  if (signed) {
+    const first = companions.slice(0, 2).map((c) => (c.displayName ?? '').trim().split(/\s+/)[0]);
+    return (
+      <div className="tc-signs" role="img" aria-label={names} title={names}>
+        {first.join(' · ')}{companions.length > 2 && ` +${companions.length - 2}`}
+      </div>
+    );
+  }
   return (
     <div className="tc-avs" role="img" aria-label={names} title={names} style={{ '--av': `${size}px` }}>
       {shown.map((c) => (
@@ -663,8 +671,9 @@ function ChapterBadgeChips({ badges, currentUserId }) {
 function SpoilerWarning({ label, href, onDismiss }) {
   return (
     <div
+      className="tc-spoiler"
       style={{
-        margin: '2px 18px 10px', padding: 12, borderRadius: 'var(--radius-md)',
+        padding: 12, borderRadius: 'var(--radius-md)',
         background: 'var(--gold-50, #FFF8E1)', border: '1px solid var(--gold-500)',
         display: 'flex', flexDirection: 'column', gap: 8,
       }}
