@@ -6,8 +6,9 @@ import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { Button } from '@/design-system/components/core/Button.jsx';
 import { Input } from '@/design-system/components/forms/Input.jsx';
 import { CoverUploader } from '@/components/CoverUploader';
-import { addChapter, renameChapter, createVolume, updateClubBookDetails, getChapterQuestions } from '@/app/actions/clubs';
+import { addChapter, renameChapter, createVolume, renameVolume, updateClubBookDetails, getChapterQuestions } from '@/app/actions/clubs';
 import { ChapterQuestionsManager } from '@/screens/GestionCapitulosScreen.jsx';
+import { groupChaptersByVolume } from '@/lib/orderChapters';
 
 // Los tres paneles de administrar el libro/los capítulos, movidos a Tu
 // camino (antes vivían solo en Preferencias → "Gestionar capítulos",
@@ -149,160 +150,262 @@ export function AddChapterModal({ clubBookId, volumes, nextNumber, onClose }) {
   );
 }
 
-// Editar un capítulo ya puesto — se abre desde el lápiz de su nodo. Las
-// preguntas de ese capítulo (trivia/encuesta/pregunta abierta) no se
-// meten acá adentro: son una tarea más rara y más armada (varios tipos,
-// opciones) — quedan detrás de este link, su propia vista dentro del
-// mismo panel (sin navegar a ningún lado), para no volver pesado el
-// caso común de solo renombrar.
-export function EditChapterModal({ chapter, clubBookId, volumes, isAdmin, currentUserId, onClose }) {
-  const [view, setView] = useState('fields'); // 'fields' | 'questions'
-  const [number, setNumber] = useState(String(chapter.number));
-  const [title, setTitle] = useState(chapter.title ?? '');
-  const [volumeId, setVolumeId] = useState(chapter.volume_id ?? '');
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState(null);
+// Preguntas de un capítulo — se abre desde el broche de cada fila en modo
+// edición (ver EditableChapterList) o desde el distintivo del propio nodo
+// en el camino. Antes vivía como una segunda vista dentro de un modal de
+// "editar capítulo"; con el modo edición inline (variante B) ya no hace
+// falta ese modal — esta quedó como su propia hoja, chica y directa.
+export function ChapterQuestionsModal({ chapter, clubBookId, isAdmin, currentUserId, onClose }) {
   const [questions, setQuestions] = useState(undefined);
 
   useEffect(() => {
-    if (view !== 'questions' || questions !== undefined) return;
     getChapterQuestions(chapter.id).then((result) => setQuestions(result?.questions ?? []));
-  }, [view, questions, chapter.id]);
-
-  function save() {
-    const formData = new FormData();
-    formData.set('chapterId', chapter.id);
-    formData.set('title', title);
-    formData.set('number', number);
-    if (volumeId) formData.set('volumeId', volumeId);
-    setError(null);
-    startTransition(async () => {
-      const result = await renameChapter(formData);
-      if (result?.error) {
-        setError(result.error);
-        return;
-      }
-      onClose();
-    });
-  }
-
-  if (view === 'questions') {
-    return (
-      <Modal title={`Cap. ${chapter.number} — Preguntas`} onClose={onClose}>
-        <button
-          type="button"
-          onClick={() => setView('fields')}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, marginBottom: 16, cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}
-        >
-          <Icon name="arrow-left" size={14} />
-          Volver a editar el capítulo
-        </button>
-        {questions === undefined ? (
-          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', padding: '8px 0' }}>Cargando…</div>
-        ) : (
-          <ChapterQuestionsManager chapterId={chapter.id} clubBookId={clubBookId} questions={questions} isAdmin={isAdmin} currentUserId={currentUserId} />
-        )}
-      </Modal>
-    );
-  }
+  }, [chapter.id]);
 
   return (
-    <Modal title={`Cap. ${chapter.number}`} onClose={onClose}>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        <div style={{ width: 76, flexShrink: 0 }}>
-          <Input type="number" min="1" value={number} onChange={(e) => setNumber(e.target.value)} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <Input placeholder="Nombre del capítulo (opcional)" value={title} onChange={(e) => setTitle(e.target.value)} />
-        </div>
-      </div>
-      <div style={{ marginBottom: 18 }}>
-        <VolumeSelect volumes={volumes} value={volumeId} onChange={setVolumeId} />
-      </div>
-      {error && (
-        <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10, marginBottom: 14 }}>
-          {error}
-        </div>
+    <Modal title={`Cap. ${chapter.number} — Preguntas`} onClose={onClose}>
+      {questions === undefined ? (
+        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', padding: '8px 0' }}>Cargando…</div>
+      ) : (
+        <ChapterQuestionsManager chapterId={chapter.id} clubBookId={clubBookId} questions={questions} isAdmin={isAdmin} currentUserId={currentUserId} />
       )}
-      <div style={{ marginBottom: 14 }}>
-        <Button variant="primary" size="lg" type="button" onClick={save} disabled={pending}>
-          {pending ? 'Guardando...' : 'Guardar cambios'}
-        </Button>
-      </div>
-      <div style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0 14px' }} />
-      <button
-        type="button"
-        onClick={() => setView('questions')}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
-          background: 'var(--surface-card-alt)', border: 'none', borderRadius: 'var(--radius-md)',
-          padding: '13px 14px', cursor: 'pointer', fontFamily: 'var(--font-body)',
-        }}
-      >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
-          <Icon name="clipboard-list" size={15} />
-          Preguntas de este capítulo
-        </span>
-        <Icon name="chevron-right" size={14} color="var(--text-tertiary)" />
-      </button>
     </Modal>
   );
 }
 
-// Datos del libro — se abre desde la tira de arriba de Tu camino. Mismos
-// campos que ya existían en Preferencias y en "Gestionar capítulos"
-// (título, autor, portada), solo que ahora se llega en un toque.
-export function EditBookModal({ book, onClose }) {
+// Un volumen, en modo edición — tocar su nombre lo vuelve un campo (mismo
+// gesto que `VolumeHeader` en "Gestionar capítulos").
+function EditableVolumeHeader({ volume }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(volume.name);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState(null);
+
+  function save() {
+    if (!name.trim()) return;
+    const formData = new FormData();
+    formData.set('volumeId', volume.id);
+    formData.set('name', name.trim());
+    setError(null);
+    startTransition(async () => {
+      const result = await renameVolume(formData);
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      setEditing(false);
+    });
+  }
+
+  if (editing) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '14px 0 6px' }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ flex: 1 }}>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div><Button variant="secondary" size="sm" type="button" onClick={() => setEditing(false)}>Cancelar</Button></div>
+          <div><Button variant="primary" size="sm" type="button" onClick={save} disabled={pending}>Guardar</Button></div>
+        </div>
+        {error && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-2xs)' }}>{error}</div>}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, margin: '14px 0 6px', cursor: 'pointer' }}
+    >
+      <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{volume.name}</span>
+      <Icon name="pencil" size={11} color="var(--text-tertiary)" />
+    </button>
+  );
+}
+
+// Una fila de capítulo, en modo edición — número y título quedan como
+// campos de entrada directos (sin un modal aparte): cambiar el número
+// reordena, porque el orden del camino sale solo de ese número
+// (`renameChapter` ya lo soportaba). Por eso esto reemplaza la idea de
+// arrastrar para reordenar (variante B, como se mockeó) — es más simple
+// y más confiable en el celular que un drag-and-drop de verdad, y no
+// hace falta ninguna Server Action nueva.
+function EditableChapterRow({ chapter, onOpenQuestions }) {
+  const [number, setNumber] = useState(String(chapter.number));
+  const [title, setTitle] = useState(chapter.title ?? '');
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState(null);
+
+  function save(changes) {
+    const formData = new FormData();
+    formData.set('chapterId', chapter.id);
+    formData.set('title', changes.title ?? title);
+    formData.set('number', changes.number ?? number);
+    if (chapter.volume_id) formData.set('volumeId', chapter.volume_id);
+    setError(null);
+    startTransition(async () => {
+      const result = await renameChapter(formData);
+      if (result?.error) setError(result.error);
+    });
+  }
+
+  return (
+    <div style={{ padding: '5px 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input
+          type="number"
+          min="1"
+          value={number}
+          disabled={pending}
+          onChange={(e) => setNumber(e.target.value)}
+          onBlur={() => { if (number.trim() && number !== String(chapter.number)) save({ number }); }}
+          style={{
+            width: 46, flexShrink: 0, padding: '8px 4px', textAlign: 'center', borderRadius: 'var(--radius-md)',
+            border: '1px solid var(--border-default)', fontSize: 'var(--fs-sm)', fontWeight: 700,
+            color: 'var(--text-primary)', fontFamily: 'var(--font-body)', background: 'var(--surface-card)',
+          }}
+        />
+        <input
+          value={title}
+          disabled={pending}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={() => { if (title !== (chapter.title ?? '')) save({ title }); }}
+          placeholder="Sin título"
+          style={{
+            flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 'var(--radius-md)',
+            border: '1px solid var(--border-default)', fontSize: 'var(--fs-sm)', color: 'var(--text-primary)',
+            fontFamily: 'var(--font-body)', background: 'var(--surface-card)',
+          }}
+        />
+        <button
+          type="button"
+          onClick={onOpenQuestions}
+          aria-label={`Preguntas del Cap. ${chapter.number}`}
+          style={{
+            flexShrink: 0, width: 32, height: 32, borderRadius: '50%', padding: 0, cursor: 'pointer',
+            background: 'var(--surface-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <Icon name="clipboard-list" size={13} />
+        </button>
+      </div>
+      {error && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-2xs)', marginTop: 4 }}>{error}</div>}
+    </div>
+  );
+}
+
+// El camino entero, vuelto editor — se abre desde el lápiz de la tira del
+// libro (ver BookInfoStrip en ChapterPath.jsx), reemplaza TODO lo que
+// tenía un lápiz propio antes (un broche por nodo, un modal por capítulo):
+// ahora es una sola lista plana, agrupada por volumen igual que "Gestionar
+// capítulos", con cada fila ya editable. `onOpenQuestions` abre
+// `ChapterQuestionsModal` para ese capítulo puntual.
+export function EditableChapterList({ clubBookId, chapters, volumes, nextNumber, onOpenQuestions, onAddChapter }) {
+  const groups = groupChaptersByVolume(chapters, volumes);
+  return (
+    <div style={{ padding: '4px 18px 20px', display: 'flex', flexDirection: 'column' }}>
+      {groups.map((group) => (
+        <div key={group.volume?.id ?? 'sin-volumen'}>
+          {group.volume ? (
+            <EditableVolumeHeader volume={group.volume} />
+          ) : (
+            volumes.length > 0 && (
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-tertiary)', margin: '14px 0 6px' }}>
+                Sin volumen
+              </div>
+            )
+          )}
+          {group.chapters.map((chapter) => (
+            <EditableChapterRow key={chapter.id} chapter={chapter} onOpenQuestions={() => onOpenQuestions(chapter)} />
+          ))}
+        </div>
+      ))}
+      <NewVolumeInline clubBookId={clubBookId} />
+      <button
+        type="button"
+        onClick={onAddChapter}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: '8px 0 0',
+          cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--accent-600)', fontFamily: 'var(--font-body)',
+        }}
+      >
+        <Icon name="plus" size={13} /> Agregar capítulo {nextNumber}
+      </button>
+    </div>
+  );
+}
+
+// Los datos del libro, en modo edición — mismos campos de siempre
+// (título, autor, portada), ahora como parte del propio modo edición del
+// camino en vez de un modal aparte: un solo lápiz que abre TODO
+// (libro + capítulos + volúmenes), tal como se pidió.
+export function BookInfoEditForm({ book, onDone }) {
   const [title, setTitle] = useState(book.title ?? '');
   const [author, setAuthor] = useState(book.author ?? '');
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState(null);
 
-  function submit() {
-    if (!title.trim() || !author.trim()) {
-      setError('Completa el título y el autor.');
-      return;
-    }
+  function save(changes) {
+    const newTitle = (changes.title ?? title).trim();
+    const newAuthor = (changes.author ?? author).trim();
+    if (!newTitle || !newAuthor) return;
     const formData = new FormData();
     formData.set('bookId', book.id);
-    formData.set('title', title.trim());
-    formData.set('author', author.trim());
+    formData.set('title', newTitle);
+    formData.set('author', newAuthor);
     setError(null);
     startTransition(async () => {
       const result = await updateClubBookDetails(null, formData);
-      if (result?.error) {
-        setError(result.error);
-        return;
-      }
-      onClose();
+      if (result?.error) setError(result.error);
     });
   }
 
   return (
-    <Modal title="Datos del libro" onClose={onClose}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
+    <div style={{ margin: '10px 18px 4px', padding: 12, background: 'var(--surface-card-alt)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+          Editando el libro
+        </div>
+        <button
+          type="button"
+          onClick={onDone}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 4, background: 'var(--accent-500)', color: 'var(--text-on-accent)',
+            border: 'none', borderRadius: 'var(--radius-pill)', padding: '5px 12px', fontSize: 11, fontWeight: 700,
+            cursor: 'pointer', fontFamily: 'var(--font-body)',
+          }}
+        >
+          <Icon name="check" size={12} color="var(--text-on-accent)" /> Listo
+        </button>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div
           style={{
-            width: 52, height: 74, borderRadius: 'var(--radius-sm)', flexShrink: 0,
+            width: 34, height: 48, borderRadius: 4, flexShrink: 0,
             background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
           }}
         />
         <CoverUploader bookId={book.id} hasCover={Boolean(book.cover_url)} tone="light" />
       </div>
-      <div style={{ marginBottom: 14 }}>
-        <Input placeholder="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
-      </div>
-      <div style={{ marginBottom: 14 }}>
-        <Input placeholder="Autor" value={author} onChange={(e) => setAuthor(e.target.value)} />
-      </div>
-      {error && (
-        <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10, marginBottom: 14 }}>
-          {error}
-        </div>
-      )}
-      <Button variant="primary" size="lg" type="button" onClick={submit} disabled={pending}>
-        {pending ? 'Guardando…' : 'Guardar datos del libro'}
-      </Button>
-    </Modal>
+      <input
+        value={title}
+        disabled={pending}
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={() => { if (title.trim() && title !== book.title) save({ title }); }}
+        placeholder="Título"
+        style={{ padding: '9px 11px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', fontSize: 'var(--fs-sm)', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', background: 'var(--surface-card)' }}
+      />
+      <input
+        value={author}
+        disabled={pending}
+        onChange={(e) => setAuthor(e.target.value)}
+        onBlur={() => { if (author.trim() && author !== book.author) save({ author }); }}
+        placeholder="Autor"
+        style={{ padding: '9px 11px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', fontSize: 'var(--fs-sm)', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', background: 'var(--surface-card)' }}
+      />
+      {error && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-2xs)' }}>{error}</div>}
+    </div>
   );
 }

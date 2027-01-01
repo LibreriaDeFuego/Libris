@@ -6,14 +6,15 @@ import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { IconButton } from '@/design-system/components/core/IconButton.jsx';
 import { InviteButton } from '@/components/InviteButton';
 import { ChapterPath } from '@/components/ChapterPath';
-import { ClubActivityFeed } from '@/components/ClubActivityFeed';
 import { PastBooksList } from '@/components/PastBooksList';
 import { SwipeableSections } from '@/components/SwipeableSections';
 import { PreferenciasIconButton } from '@/components/PreferenciasIconButton';
+import { StartNewBookModal } from './StartNewBookModal.jsx';
 import { UpdateProgressModal } from './UpdateProgressModal.jsx';
 import { FinalReviewModal } from './FinalReviewModal.jsx';
 import { orderChapters } from '@/lib/orderChapters';
 import { formatMeetingDate, googleMapsUrl } from '@/lib/meetingFormat';
+import { Button } from '@/design-system/components/core/Button.jsx';
 
 // El héroe grande ya no vive acá — se ve como tarjeta chica en "Mis clubes
 // de lectura", y tocarla entra directo a esta pantalla en "Tu camino"
@@ -31,7 +32,7 @@ import { formatMeetingDate, googleMapsUrl } from '@/lib/meetingFormat';
 // el libro que resolvió la página (el principal del club, o el que pida
 // "?libro=" — ver club/[clubId]/page.js) — un libro en paralelo se ve y se
 // usa exactamente igual que el principal, nada queda en solo lectura ahí.
-export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, myProgress, myReview, activity, commentCounts, chapterBadges, companions, pendingQuestionChapterIds, answeredQuestionChapterIds, isAdmin, currentUserId, pendingRequestCount = 0, otherBooks = [] }) {
+export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, myProgress, myReview, commentCounts, chapterBadges, companions, pendingQuestionChapterIds, answeredQuestionChapterIds, isAdmin, currentUserId, pendingRequestCount = 0, otherBooks = [] }) {
   const [showModal, setShowModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const router = useRouter();
@@ -65,43 +66,25 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
   );
 
   // Opcional — solo se arma si un administrador cargó fecha en
-  // Preferencias (ver README). El destino del botón depende de la
+  // Preferencias (ver README). Antes era una tarjeta aparte, fija arriba
+  // de toda la pantalla; ahora es una 3ra línea dentro de la tira del
+  // libro, en Tu camino (BookInfoStrip, ChapterPath.jsx) — un dato menos
+  // repartido por la pantalla. El destino del link depende de la
   // modalidad: el link tal cual si es por videollamada, o un link de
   // Google Maps armado con el texto del lugar si es presencial (sin API
   // key ni mapa embebido, solo la búsqueda pública de Maps).
-  const meetingInfo = club.meeting_at && (
-    <div style={{ margin: '0 18px 16px', padding: 14, borderRadius: 'var(--radius-lg)', background: 'var(--surface-card)', border: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', gap: 12 }}>
-      <div style={{ width: 38, height: 38, borderRadius: 'var(--radius-round)', background: 'var(--accent-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <Icon name="calendar" size={17} color="var(--accent-600)" />
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-primary)' }}>
-          {formatMeetingDate(club.meeting_at)}
-        </div>
-        <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {club.meeting_mode === 'lugar' ? club.meeting_place : 'Por videollamada'}
-        </div>
-      </div>
-      <a
-        href={club.meeting_mode === 'lugar' ? googleMapsUrl(club.meeting_place) : club.meeting_link}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, padding: '8px 12px',
-          borderRadius: 'var(--radius-pill)', background: 'var(--accent-500)', color: 'var(--text-on-accent)',
-          fontSize: 'var(--fs-2xs)', fontWeight: 700, textDecoration: 'none',
-        }}
-      >
-        {club.meeting_mode === 'lugar' ? 'Cómo llegar' : 'Entrar a la videollamada'}
-        <Icon name="external-link" size={12} color="var(--text-on-accent)" />
-      </a>
-    </div>
-  );
+  const meeting = club.meeting_at
+    ? {
+        at: club.meeting_at,
+        dateLabel: formatMeetingDate(club.meeting_at),
+        ctaHref: club.meeting_mode === 'lugar' ? googleMapsUrl(club.meeting_place) : club.meeting_link,
+        ctaLabel: club.meeting_mode === 'lugar' ? 'Cómo llegar' : 'Entrar',
+      }
+    : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       {header}
-      {meetingInfo}
 
       {book ? (
         <>
@@ -123,6 +106,7 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
                     volumes={volumes ?? []}
                     currentChapterId={myProgress?.chapter_id ?? null}
                     streakCount={myProgress?.streak_count ?? 0}
+                    meeting={meeting}
                     commentCounts={commentCounts ?? {}}
                     chapterBadges={chapterBadges ?? {}}
                     companions={companions ?? []}
@@ -135,7 +119,9 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
                   />
                 ),
               },
-              { key: 'actividad', node: <ClubActivityFeed clubId={club.id} activity={activity} /> },
+              ...(isAdmin
+                ? [{ key: 'nuevo-libro', node: <StartNewBookPanel clubId={club.id} currentBookTitle={book?.title} /> }]
+                : []),
             ]}
           />
 
@@ -164,6 +150,42 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
         <div style={{ color: 'var(--text-tertiary)', fontSize: 'var(--fs-sm)', padding: '24px 18px', textAlign: 'center' }}>
           Este club todavía no tiene un libro activo.
         </div>
+      )}
+    </div>
+  );
+}
+
+// Lo que se ve al deslizar a la derecha — antes era "Actividad del club"
+// para todos; se sacó de ahí para todo el mundo (se pidió explícito) y en
+// su lugar, solo para administradores, queda el lugar para empezar un
+// libro nuevo (antes vivía en Preferencias). Quien no es admin ya no
+// tiene nada que ver deslizando para este lado — por eso esta sección ni
+// se arma si `isAdmin` es falso (ver el array de `sections`, arriba).
+function StartNewBookPanel({ clubId, currentBookTitle }) {
+  const [showModal, setShowModal] = useState(false);
+
+  return (
+    <div style={{ padding: '32px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 12 }}>
+      <div style={{ width: 52, height: 52, borderRadius: 'var(--radius-round)', background: 'var(--accent-50)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="book-open" size={24} color="var(--accent-600)" />
+      </div>
+      <div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)' }}>
+          Empezar un libro nuevo
+        </div>
+        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginTop: 4, maxWidth: 260 }}>
+          Pasa a ser el libro principal del club. {currentBookTitle ? `"${currentBookTitle}" sigue abierto en "Otros libros del club".` : ''}
+        </div>
+      </div>
+      <div>
+        <Button variant="primary" size="md" type="button" onClick={() => setShowModal(true)}>
+          <Icon name="plus" size={15} />
+          Empezar un libro nuevo
+        </Button>
+      </div>
+
+      {showModal && (
+        <StartNewBookModal clubId={clubId} currentBookTitle={currentBookTitle} onClose={() => setShowModal(false)} />
       )}
     </div>
   );

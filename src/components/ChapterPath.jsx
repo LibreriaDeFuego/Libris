@@ -9,7 +9,7 @@ import { Textarea } from '@/design-system/components/forms/Textarea.jsx';
 import { Modal } from '@/design-system/components/feedback/Modal.jsx';
 import { updateProgress, getChapterQuestions, answerChapterQuestion } from '@/app/actions/clubs';
 import { ChapterComposerTabs } from '@/components/ChapterComposerTabs';
-import { AddChapterModal, EditChapterModal, EditBookModal } from '@/components/ChapterAdminPanels';
+import { AddChapterModal, EditableChapterList, BookInfoEditForm, ChapterQuestionsModal } from '@/components/ChapterAdminPanels';
 import { badgeTypeOf, badgeSentence } from '@/lib/chapterBadges';
 
 // Lo leído ya no es un color plano: el camino recorrido va de un gris
@@ -123,7 +123,7 @@ const VOLUME_PALETTE = ['#5B4B8A', '#C98A2E', '#2B7A78', '#9C5261', '#5C8A46', '
 // pasando igual, no hace falta tocarlo: una prop de más que nadie lee no
 // rompe nada, y reactivar la insignia el día de mañana es no más que
 // sumarla de nuevo a esta firma.
-export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], currentChapterId, commentCounts = {}, chapterBadges = {}, companions = [], pendingQuestionChapterIds = [], answeredQuestionChapterIds = [], isAdmin = false, currentUserId, onOpenFull, onFinishBook }) {
+export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], currentChapterId, meeting = null, commentCounts = {}, chapterBadges = {}, companions = [], pendingQuestionChapterIds = [], answeredQuestionChapterIds = [], isAdmin = false, currentUserId, onOpenFull, onFinishBook }) {
   const [pending, startTransition] = useTransition();
   const [optimisticId, setOptimisticId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -134,14 +134,18 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   const [questionQueue, setQuestionQueue] = useState(null); // { chapterLabel, total, items } | null — migración 053/054; "items" se va achicando a medida que se responde/salta cada una
   const currentNodeRef = useRef(null);
 
-  // Administrar el libro y los capítulos, ahora desde el propio camino
-  // (antes, Preferencias → "El libro principal" → "Gestionar capítulos" —
-  // cuatro toques para la acción más frecuente de un admin). Los tres
-  // paneles viven en `ChapterAdminPanels.jsx`; acá solo se decide cuál
-  // está abierto.
+  // Administrar el libro, los capítulos y los volúmenes, ahora desde el
+  // propio camino (antes, Preferencias → "El libro principal" →
+  // "Gestionar capítulos" — cuatro toques para la acción más frecuente de
+  // un admin). Un solo lápiz (en la tira del libro) prende `editMode`, que
+  // convierte TODO el camino en un editor inline — sin lápiz por nodo ni
+  // un modal por capítulo (ver EditableChapterList/BookInfoEditForm en
+  // ChapterAdminPanels.jsx). Las preguntas de un capítulo puntual siguen
+  // siendo su propia hoja chica (`ChapterQuestionsModal`), tanto desde acá
+  // como desde el distintivo de cada nodo.
   const [showAddChapter, setShowAddChapter] = useState(false);
-  const [editingChapterId, setEditingChapterId] = useState(null);
-  const [showEditBook, setShowEditBook] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [questionsForChapter, setQuestionsForChapter] = useState(null);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -214,7 +218,6 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   // El número sugerido para el próximo capítulo — mismo criterio que
   // "Gestionar capítulos" de siempre.
   const nextNumber = chapters.length > 0 ? Math.max(...chapters.map((c) => c.number)) + 1 : 1;
-  const editingChapter = editingChapterId ? chapters.find((c) => c.id === editingChapterId) : null;
 
   // El broche "+" de cada nodo — abre (o cierra, si ya estaba abierto) el
   // panel para agregar algo en ese capítulo, sin ir a la pantalla de
@@ -326,8 +329,18 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
         )}
       </div>
 
-      <BookInfoStrip book={book} isAdmin={isAdmin} onEdit={() => setShowEditBook(true)} />
+      <BookInfoStrip book={book} meeting={meeting} isAdmin={isAdmin} editMode={editMode} onToggleEdit={() => setEditMode((v) => !v)} />
 
+      {editMode ? (
+        <EditableChapterList
+          clubBookId={clubBookId}
+          chapters={chapters}
+          volumes={volumes}
+          nextNumber={nextNumber}
+          onOpenQuestions={setQuestionsForChapter}
+          onAddChapter={() => setShowAddChapter(true)}
+        />
+      ) : (
       <div style={{ position: 'relative', padding: '10px 24px 4px' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {path.map((chapter, i) => {
@@ -452,20 +465,6 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
                       >
                         {myBadge.emoji}
                       </div>
-                    )}
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => setEditingChapterId(chapter.id)}
-                        aria-label={`Editar el ${chapterLabel(chapter)}`}
-                        style={{
-                          position: 'absolute', bottom: -6, left: -9, width: 20, height: 20, borderRadius: '50%',
-                          background: 'var(--surface-card)', border: '2px solid var(--surface-page)', boxShadow: 'var(--shadow-sm)',
-                          color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
-                        }}
-                      >
-                        <Icon name="pencil" size={10} />
-                      </button>
                     )}
                   </div>
                   <div style={{ textAlign: 'left' }}>
@@ -607,6 +606,7 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
           </div>
         </div>
       </div>
+      )}
 
       {toast && (
         <div
@@ -651,31 +651,33 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
         />
       )}
 
-      {editingChapter && (
-        <EditChapterModal
-          chapter={editingChapter}
+      {questionsForChapter && (
+        <ChapterQuestionsModal
+          chapter={questionsForChapter}
           clubBookId={clubBookId}
-          volumes={volumes}
           isAdmin={isAdmin}
           currentUserId={currentUserId}
-          onClose={() => setEditingChapterId(null)}
+          onClose={() => setQuestionsForChapter(null)}
         />
-      )}
-
-      {showEditBook && (
-        <EditBookModal book={book} onClose={() => setShowEditBook(false)} />
       )}
     </div>
   );
 }
 
-// La tira de arriba de Tu camino — tapa, título y autor del libro
-// principal. Antes no se mostraba nada de esto acá (el libro solo se
-// veía/editaba en Preferencias); para un admin es tocable y abre el
-// panel de "Datos del libro" (ver ChapterAdminPanels.jsx). Para el
-// resto, el mismo bloque pero sin acción — solo para ubicarse.
-function BookInfoStrip({ book, isAdmin, onEdit }) {
-  const content = (
+// La tira de arriba de Tu camino — tapa, título, autor y (si el club tiene
+// reunión agendada) una tercera línea con la fecha y el link/mapa, todo en
+// la misma tarjeta (antes era una tarjeta aparte, fija arriba de toda la
+// pantalla). Para un admin, tocar la tapa/título/autor prende `editMode`
+// — el mismo lápiz ahora abre TODO: el libro, sus capítulos y sus
+// volúmenes (antes solo abría "Datos del libro"). La línea de la reunión
+// es su PROPIO link, nunca anidado dentro de ese botón — un link adentro
+// de un botón no es HTML válido, y acá hacen falta los dos: tocar el
+// libro edita, tocar "Cómo llegar"/"Entrar" abre el mapa o la
+// videollamada.
+function BookInfoStrip({ book, meeting, isAdmin, editMode, onToggleEdit }) {
+  if (editMode) return <BookInfoEditForm book={book} onDone={onToggleEdit} />;
+
+  const coverAndText = (
     <>
       <div
         style={{
@@ -691,32 +693,48 @@ function BookInfoStrip({ book, isAdmin, onEdit }) {
           {book.author}
         </div>
       </div>
-      {isAdmin && (
-        <div
-          style={{
-            width: 26, height: 26, borderRadius: '50%', background: 'var(--surface-card)', border: '1px solid var(--border-default)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          }}
-        >
-          <Icon name="pencil" size={12} color="var(--text-secondary)" />
-        </div>
-      )}
     </>
   );
-  const sharedStyle = {
-    display: 'flex', alignItems: 'center', gap: 10, margin: '10px 18px 4px', padding: '10px 12px',
-    background: 'var(--surface-card-alt)', borderRadius: 'var(--radius-md)',
-  };
-  if (!isAdmin) return <div style={sharedStyle}>{content}</div>;
+
   return (
-    <button
-      type="button"
-      onClick={onEdit}
-      aria-label="Editar datos del libro"
-      style={{ ...sharedStyle, border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', width: 'calc(100% - 36px)' }}
-    >
-      {content}
-    </button>
+    <div style={{ margin: '10px 18px 4px', padding: '10px 12px', background: 'var(--surface-card-alt)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {isAdmin ? (
+        <button
+          type="button"
+          onClick={onToggleEdit}
+          aria-label="Editar el libro, sus capítulos y volúmenes"
+          style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', width: '100%' }}
+        >
+          {coverAndText}
+          <div
+            style={{
+              width: 26, height: 26, borderRadius: '50%', background: 'var(--surface-card)', border: '1px solid var(--border-default)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            }}
+          >
+            <Icon name="pencil" size={12} color="var(--text-secondary)" />
+          </div>
+        </button>
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{coverAndText}</div>
+      )}
+      {meeting?.at && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 44 }}>
+          <Icon name="calendar" size={11} color="var(--text-tertiary)" />
+          <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {meeting.dateLabel}
+          </span>
+          <a
+            href={meeting.ctaHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ marginLeft: 'auto', flexShrink: 0, fontSize: 11, fontWeight: 700, color: 'var(--accent-600)', textDecoration: 'none' }}
+          >
+            {meeting.ctaLabel}
+          </a>
+        </div>
+      )}
+    </div>
   );
 }
 
