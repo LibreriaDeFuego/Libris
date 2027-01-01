@@ -78,9 +78,15 @@ export async function updateProfile(prevState, formData) {
   if (!displayName) return { error: 'Necesitas un nombre.' };
   if (!isValidUsername(username)) return { error: USERNAME_HELP };
 
+  // Avisos de lectura (migración 074): una casilla sin marcar no viaja en el
+  // formulario, así que otro campo avisa que las casillas estaban ahí.
+  const readingPrefs = formData.get('hasReadingPrefs')
+    ? { share_started: formData.has('shareStarted'), share_finished: formData.has('shareFinished') }
+    : {};
+
   const { error } = await supabase
     .from('profiles')
-    .update({ display_name: displayName, bio, username })
+    .update({ display_name: displayName, bio, username, ...readingPrefs })
     .eq('id', user.id);
   if (error) {
     if (error.code === '23505') return { error: 'Ese nombre de usuario ya está en uso.' };

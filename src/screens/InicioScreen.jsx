@@ -12,7 +12,8 @@ import '@/components/feedPages.css';
 const RETURN_KEY = 'libris_inicio_volver';
 const keyOf = (item) => item.repost_id ?? item.id;
 
-// El feed general: lo que publica cualquier persona en Libris, más reciente
+// El feed general: lo que publica cualquier persona en Libris, y los avisos
+// de quien empieza o termina un libro (readingNotices.js), más reciente
 // primero, una publicación por pantalla — se desliza para pasar a la
 // siguiente (ver "Inicio, una por una" en el README).
 export function InicioScreen({ activity, myProfileId, notifications, hasUnread }) {
@@ -36,7 +37,7 @@ export function InicioScreen({ activity, myProfileId, notifications, hasUnread }
     const seen = seenRef.current;
     seenRef.current = new Set(activity.map(keyOf));
     const first = activity[0];
-    if (seen && first && !seen.has(keyOf(first)) && !first.is_repost && first.profile_id === myProfileId) {
+    if (seen && first && !seen.has(keyOf(first)) && !first.is_repost && first.kind !== 'notice' && first.profile_id === myProfileId) {
       scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [activity, myProfileId]);
@@ -56,7 +57,7 @@ export function InicioScreen({ activity, myProfileId, notifications, hasUnread }
 
   // Los textos sin foto van turnando de fondo, para que dos seguidos no
   // salgan iguales.
-  const textItems = activity.filter((item) => item.kind !== 'quote' && !item.photo_url && !item.voice_url);
+  const textItems = activity.filter((item) => !['quote', 'notice'].includes(item.kind) && !item.photo_url && !item.voice_url);
 
   return (
     <div className="fd" onClickCapture={rememberPage}>

@@ -127,3 +127,35 @@
   .fd-book img { width: 40px; height: 60px; }
   .fd-page[data-type="quote"] .fd-light { opacity: .14; }
 }
+
+/* ---------- Aviso de lectura (FeedNotice.jsx) ---------- */
+.fd-page[data-type="notice"] { padding-top: 66px; --p1: #22262E; transition: background-color .3s; }
+.fd-page[data-type="notice"] .fd-foot { padding-top: 6px; }
+.nt { flex: 1; min-height: 0; margin: 0 -22px; display: flex; flex-direction: column; --band: #FFF8EC; --ink: #8E1F0E; --seal: #B3301A; }
+.nt.is-finished { --band: #FFC93F; --ink: #3A210A; --seal: #8E1F12; }
+.nt-cover { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.nt-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.nt-band { position: relative; flex: none; padding: 58px 22px 20px; background: var(--band); color: var(--ink); text-align: center; box-shadow: 0 -7px 0 rgba(0, 0, 0, .2); }
+.nt-band::before { content: ""; position: absolute; inset: 8px 0; border: solid var(--ink); border-width: 2px 0; pointer-events: none; }
+.nt-seal { position: absolute; top: -64px; left: 50%; width: 120px; height: 120px; margin-left: -60px; }
+.nt-seal text { fill: #FFF8EC; text-anchor: middle; font-family: var(--font-body); }
+.nt-seal .is-big { font-family: var(--font-display); }
+.nt-band h2 { margin: 0; font: 400 36px/1.04 var(--font-display); overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: .08em; }
+.nt-band h2.is-m { font-size: 29px; }
+.nt-band h2.is-s { font-size: 24px; }
+.nt-band p { margin: 4px 0 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.nt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Portada chica, apaisada o sin portada: el libro delante de un sol. */
+.nt.is-small .nt-cover { display: flex; align-items: flex-end; justify-content: center; padding: 10px 40px 66px; container-type: size; }
+.nt-sun { position: absolute; left: 50%; bottom: 0; width: 88cqw; aspect-ratio: 2; margin-left: -44cqw; border-radius: 50cqw 50cqw 0 0; background: #FFC93F; }
+.nt.is-finished .nt-sun { background: #E2502F; }
+.nt.is-small img { position: relative; width: auto; height: auto; max-width: 62cqw; max-height: 100%; min-height: min(100%, 250px); object-fit: contain; object-position: bottom; }
+.nt-blank { position: relative; width: min(46cqw, 62cqh); aspect-ratio: 2 / 3; padding: 16px 14px; border-radius: 4px; background: #5A1030; border-left: 6px solid rgba(0, 0, 0, .25); font: min(25px, 6cqw)/1.12 var(--font-display); overflow: hidden; overflow-wrap: anywhere; box-shadow: 0 14px 26px rgba(0, 0, 0, .35); }
+@container (max-height: 580px) {
+  .nt-band { padding: 42px 22px 16px; }
+  .nt-seal { top: -46px; width: 88px; height: 88px; margin-left: -44px; }
+  .nt-band h2.is-l { font-size: 29px; }
+  .nt-band h2:is(.is-m, .is-s) { font-size: 22px; }
+  .nt-band p { font-size: 15px; }
+  .nt.is-small .nt-cover { padding-bottom: 46px; }
+}

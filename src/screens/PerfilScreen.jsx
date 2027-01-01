@@ -20,6 +20,18 @@ import { SITE_URL } from '@/lib/siteUrl';
 
 const initialState = { error: null };
 
+function ReadingPref({ name, label, example, defaultChecked }) {
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, cursor: 'pointer' }}>
+      <span style={{ flex: 1 }}>
+        <span style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>{label}</span>
+        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>{example}</span>
+      </span>
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} style={{ width: 22, height: 22, accentColor: 'var(--accent-500)' }} />
+    </label>
+  );
+}
+
 // El formulario del propio perfil: nombre, usuario, bio y foto. Se abre
 // desde el menú de los tres puntos (PerfilScreen controla el estado
 // "editing") y se cierra solo al guardar con éxito — sin botón de cerrar aparte.
@@ -37,6 +49,17 @@ function EditProfileFields({ profile, onClose }) {
       <Input name="displayName" defaultValue={profile.display_name} placeholder="Tu nombre" required />
       <UsernameField value={username} onChange={setUsernameValue} currentUsername={profile.username ?? null} />
       <Textarea name="bio" defaultValue={profile.bio ?? ''} placeholder="Una frase corta sobre ti (opcional)" rows={2} />
+      {profile.readingPrefs && (
+        <fieldset style={{ border: 0, margin: '6px 0 4px', padding: 0, minWidth: 0 }}>
+          <legend style={{ padding: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lg)', color: 'var(--text-primary)' }}>Avisos de lectura</legend>
+          <p style={{ margin: '2px 0 8px', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+            Lo que Libris cuenta por ti en Inicio. Nunca se muestra en qué club lo lees.
+          </p>
+          <input type="hidden" name="hasReadingPrefs" value="1" />
+          <ReadingPref name="shareStarted" label="Cuando empiezo un libro" example={`«${profile.display_name} empezó…»`} defaultChecked={profile.readingPrefs.share_started} />
+          <ReadingPref name="shareFinished" label="Cuando termino un libro" example={`«${profile.display_name} terminó…»`} defaultChecked={profile.readingPrefs.share_finished} />
+        </fieldset>
+      )}
       {state?.error && (
         <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 8 }}>
           {state.error}

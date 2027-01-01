@@ -289,6 +289,18 @@ Inicio muestra una publicación por pantalla: se desliza (o se toca la flecha) p
 - **Volver**: el desplazamiento es del propio feed, así que al salir por un link se guarda la publicación (`sessionStorage`) y se retoma ahí, una sola vez.
 - Los botones del feed se pintan redefiniendo variables del design system en `.fd-page`; las ventanas (comentarios, edición) se abren fuera de ese árbol y se ven como siempre.
 
+### Avisos de lectura en Inicio (migración 074)
+
+Inicio cuenta cuándo alguien empieza o termina un libro: la portada a todo el ancho, una faja debajo y un sello que la cierra ("Recién empezado" o los días que tardó). Van mezclados con las publicaciones, por fecha, y solo llevan "me gusta".
+
+- **De dónde salen**: un trigger crea una fila en `reading_notices` con el primer avance en un libro de club, al marcarlo terminado, o al ponerle la fecha a uno agregado a mano. Solo desde la 074 en adelante; una fecha de hace más de una semana no avisa (es alguien poniendo al día su biblioteca). Cada libro avisa una sola vez de cada cosa.
+- **Privacidad**: nunca se dice en qué club se lee, y el aviso de un club solo con invitación lo ven únicamente sus miembros (misma regla que `profile_books_read`). La tabla no se lee directo: los avisos llegan por `reading_feed`.
+- **Apagarlos**: "Editar perfil" tiene una casilla para cada tipo (`profiles.share_started` / `share_finished`), encendidas al partir. Al apagar una, los avisos anteriores de ese tipo también dejan de verse. Un aviso suelto se elimina desde sus tres puntos, sin tocar el avance.
+- **Los días** no se muestran si no se saben de verdad (empezado y terminado el mismo día, o "empezaste" puesto por la migración 047): el sello dice "Libro terminado".
+- **Portada**: el color de fondo sale de la propia portada (`coverTone.js`). Si falta, no carga, es apaisada o mide menos de 300 px de ancho, el libro va más chico delante de un sol.
+- **Piezas**: `FeedNotice.jsx`, `readingNotices.js` (en `lib` y en `actions`) y el final de `feedPages.css`.
+- La migración va antes que el código, pero si faltara, Inicio y el Perfil funcionan igual, sin avisos.
+
 ### Nombre de usuario único (migración 017)
 
 Además del nombre para mostrar, cada perfil tiene un `@usuario` propio y único (minúsculas, letras/números/guion bajo/punto, 3 a 20 caracteres, sin empezar/terminar/repetir el punto — regla compartida en `src/lib/username.js`) — sirve para distinguir a dos personas con el mismo nombre en el buscador y en el perfil.

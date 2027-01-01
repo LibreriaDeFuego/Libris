@@ -9,14 +9,16 @@ import { EditPostModal } from '@/components/EditPostModal';
 import { LikeButton } from '@/components/LikeButton';
 import { PhotoCommentsBlock } from '@/components/PhotoCommentsBlock';
 import { FeedBackdrop } from '@/components/FeedBackdrop';
+import { FeedNotice } from '@/components/FeedNotice';
 import { deletePost } from '@/app/actions/posts';
 import { deleteProfileQuote, toggleQuoteLike } from '@/app/actions/quotes';
+import { deleteNotice, toggleNoticeLike } from '@/app/actions/readingNotices';
 import { formatRelativeTime } from '@/lib/formatRelativeTime';
 
 // Una publicación de Inicio a pantalla completa. Mismas acciones que
 // ActivityCard (que sigue siendo la tarjeta del Perfil), otra forma de
-// mostrarlas. Desde la migración 066 a Inicio solo llegan dos tipos:
-// publicaciones (foto, texto o voz) y citas del perfil — por eso acá no
+// mostrarlas. Desde la migración 066 a Inicio solo llegan publicaciones
+// (foto, texto o voz), citas del perfil y avisos de lectura — por eso acá no
 // están las reseñas ni los comentarios de club que ActivityCard todavía
 // sabe dibujar.
 
@@ -174,17 +176,21 @@ export function FeedPage({ activity, isOwn, myProfileId, scene, eager, onNext })
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  const [tone, setTone] = useState(null);
+
+  const isNotice = activity.kind === 'notice';
   const isQuote = activity.kind === 'quote';
   const hasVoice = Boolean(activity.voice_url);
   const hasPhoto = !isQuote && !hasVoice && Boolean(activity.photo_url);
   const text = activity.body?.trim();
-  const type = isQuote ? 'quote' : hasVoice ? 'voice' : hasPhoto ? 'photo' : 'text';
-  const noun = { quote: 'cita', voice: 'nota de voz', photo: 'foto', text: 'publicación' }[type];
+  const type = isNotice ? 'notice' : isQuote ? 'quote' : hasVoice ? 'voice' : hasPhoto ? 'photo' : 'text';
+  const noun = { quote: 'cita', voice: 'nota de voz', photo: 'foto', text: 'publicación', notice: 'aviso' }[type];
 
   function handleDelete() {
-    if (!window.confirm(`¿Eliminar esta ${noun}? No se puede deshacer.`)) return;
+    if (!window.confirm(`¿Eliminar ${isNotice ? 'este' : 'esta'} ${noun}? No se puede deshacer.`)) return;
     startTransition(async () => {
-      if (isQuote) await deleteProfileQuote(activity.id);
+      if (isNotice) await deleteNotice(activity.id);
+      else if (isQuote) await deleteProfileQuote(activity.id);
       else await deletePost(activity.id);
     });
   }
@@ -196,16 +202,18 @@ export function FeedPage({ activity, isOwn, myProfileId, scene, eager, onNext })
       data-scene={scene}
       data-style={isQuote ? activity.card_style ?? 'comilla' : undefined}
       data-color={isQuote ? activity.card_color ?? 'blanco' : undefined}
-      style={{ opacity: pending ? 0.6 : 1 }}
+      style={{ opacity: pending ? 0.6 : 1, ...(tone && { '--p1': tone }) }}
     >
-      {hasPhoto
+      {isNotice ? null : hasPhoto
         ? <FeedPhoto url={activity.photo_url} name={activity.display_name} eager={eager} />
         : <FeedBackdrop type={type} scene={scene} />}
 
-      <div className="fd-main">
-        {hasVoice && <FeedVoice src={activity.voice_url} seconds={activity.voice_duration_seconds} transcript={activity.voice_transcript} />}
-        {(type === 'text' || isQuote) && text && <FeedText text={text} />}
-      </div>
+      {isNotice ? <FeedNotice activity={activity} eager={eager} onTone={setTone} /> : (
+        <div className="fd-main">
+          {hasVoice && <FeedVoice src={activity.voice_url} seconds={activity.voice_duration_seconds} transcript={activity.voice_transcript} />}
+          {(type === 'text' || isQuote) && text && <FeedText text={text} />}
+        </div>
+      )}
 
       <div className="fd-foot">
         {isQuote && <BookLine title={activity.book_title} author={activity.book_author} coverUrl={activity.book_cover_url} />}
@@ -227,8 +235,9 @@ export function FeedPage({ activity, isOwn, myProfileId, scene, eager, onNext })
             <div className="fd-menu">
               <PostMenu
                 editLabel={hasPhoto ? 'Editar foto' : hasVoice ? 'Editar nota de voz' : 'Editar texto'}
-                // Una cita del perfil todavía no se puede editar (ver README).
-                onEdit={isQuote ? undefined : () => setEditing(true)}
+                // Una cita del perfil todavía no se puede editar (ver README);
+                // un aviso no tiene nada que editar.
+                onEdit={isQuote || isNotice ? undefined : () => setEditing(true)}
                 deleteLabel={`Eliminar ${noun}`}
                 onDelete={handleDelete}
               />
@@ -239,8 +248,8 @@ export function FeedPage({ activity, isOwn, myProfileId, scene, eager, onNext })
         {(hasPhoto || hasVoice) && text && <FeedText text={text} className="is-caption" />}
 
         <div className="fd-acts">
-          {isQuote ? (
-            <LikeButton liked={activity.liked_by_me} count={activity.like_count} onToggle={() => toggleQuoteLike(activity.id)} compact />
+          {isQuote || isNotice ? (
+            <LikeButton liked={activity.liked_by_me} count={activity.like_count} onToggle={() => (isNotice ? toggleNoticeLike : toggleQuoteLike)(activity.id)} compact />
           ) : (
             <PhotoCommentsBlock
               postId={activity.id}

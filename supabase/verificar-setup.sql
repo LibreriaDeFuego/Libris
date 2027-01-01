@@ -301,4 +301,9 @@ select 'Migración 037 — profiles.notifications_seen_at (notificaciones)',
 union all
 select 'Migración 037 — función notifications_feed',
        case when exists (select 1 from pg_proc where proname = 'notifications_feed')
+            then 'OK' else 'FALTA' end
+union all
+select 'Migración 074 — avisos de lectura (reading_notices y reading_feed)',
+       case when exists (select 1 from information_schema.tables where table_name = 'reading_notices')
+             and exists (select 1 from pg_proc where proname = 'reading_feed')
             then 'OK' else 'FALTA' end;
