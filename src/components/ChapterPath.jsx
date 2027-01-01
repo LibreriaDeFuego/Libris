@@ -10,6 +10,8 @@ import { Modal } from '@/design-system/components/feedback/Modal.jsx';
 import { updateProgress, getChapterQuestions, answerChapterQuestion } from '@/app/actions/clubs';
 import { ChapterComposerTabs } from '@/components/ChapterComposerTabs';
 import { AddChapterModal, EditableChapterList, BookInfoEditForm } from '@/components/ChapterAdminPanels';
+import { InviteButton } from '@/components/InviteButton';
+import { PreferenciasIconButton } from '@/components/PreferenciasIconButton';
 import { badgeTypeOf, badgeSentence } from '@/lib/chapterBadges';
 
 // Lo leído ya no es un color plano: el camino recorrido va de un gris
@@ -123,7 +125,7 @@ const VOLUME_PALETTE = ['#5B4B8A', '#C98A2E', '#2B7A78', '#9C5261', '#5C8A46', '
 // pasando igual, no hace falta tocarlo: una prop de más que nadie lee no
 // rompe nada, y reactivar la insignia el día de mañana es no más que
 // sumarla de nuevo a esta firma.
-export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], currentChapterId, meeting = null, commentCounts = {}, chapterBadges = {}, companions = [], pendingQuestionChapterIds = [], answeredQuestionChapterIds = [], isAdmin = false, currentUserId, onOpenFull, onFinishBook }) {
+export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], currentChapterId, meeting = null, clubName, pendingRequestCount = 0, commentCounts = {}, chapterBadges = {}, companions = [], pendingQuestionChapterIds = [], answeredQuestionChapterIds = [], isAdmin = false, currentUserId, onOpenFull, onFinishBook }) {
   const [pending, startTransition] = useTransition();
   const [optimisticId, setOptimisticId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -307,6 +309,18 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
 
   return (
     <div style={{ padding: '18px 0 4px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <BookInfoStrip
+        book={book}
+        meeting={meeting}
+        clubId={clubId}
+        clubBookId={clubBookId}
+        clubName={clubName}
+        pendingRequestCount={pendingRequestCount}
+        isAdmin={isAdmin}
+        editMode={editMode}
+        onToggleEdit={() => setEditMode((v) => !v)}
+      />
+
       <div style={{ padding: '0 18px', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-md)', color: 'var(--text-primary)' }}>Tu camino</div>
@@ -328,8 +342,6 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
           <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>Nadie más registró su progreso todavía.</div>
         )}
       </div>
-
-      <BookInfoStrip book={book} meeting={meeting} isAdmin={isAdmin} editMode={editMode} onToggleEdit={() => setEditMode((v) => !v)} />
 
       {editMode ? (
         <EditableChapterList
@@ -626,76 +638,95 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   );
 }
 
-// La tira de arriba de Tu camino — tapa, título, autor y (si el club tiene
-// reunión agendada) una tercera línea con la fecha y el link/mapa, todo en
-// la misma tarjeta (antes era una tarjeta aparte, fija arriba de toda la
-// pantalla). Para un admin, tocar la tapa/título/autor prende `editMode`
-// — el mismo lápiz ahora abre TODO: el libro, sus capítulos y sus
-// volúmenes (antes solo abría "Datos del libro"). La línea de la reunión
-// es su PROPIO link, nunca anidado dentro de ese botón — un link adentro
-// de un botón no es HTML válido, y acá hacen falta los dos: tocar el
-// libro edita, tocar "Cómo llegar"/"Entrar" abre el mapa o la
-// videollamada.
-function BookInfoStrip({ book, meeting, isAdmin, editMode, onToggleEdit }) {
+// La tarjeta de arriba de Tu camino — une lo que antes eran dos bloques
+// (el encabezado del club, con volver/nombre/invitar/ajustes, y esta tira
+// del libro) en uno solo ("Variante C" de las maquetas). El botón de
+// volver queda afuera, en ClubScreen — es navegación de página, no
+// identidad del club/libro. Adentro: una fila de acciones (invitar,
+// ajustes, y el lápiz de editar si sos admin) agrupadas arriba a la
+// derecha, y debajo una tapa más grande con el club como una etiqueta de
+// color sobre el título — el libro pasa a ser lo protagonista, el club
+// queda como contexto. La reunión agendada, si hay, es su propio chip
+// debajo del título/autor (Variante A de la ronda anterior, ahora dentro
+// de esta misma tarjeta más grande).
+function BookInfoStrip({ book, meeting, clubId, clubBookId, clubName, pendingRequestCount, isAdmin, editMode, onToggleEdit }) {
   if (editMode) return <BookInfoEditForm book={book} onDone={onToggleEdit} />;
 
-  const coverAndText = (
-    <>
-      <div
-        style={{
-          width: 34, height: 48, borderRadius: 4, flexShrink: 0,
-          background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
-        }}
-      />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {book.title}
-        </div>
-        <div style={{ fontSize: 11, color: 'var(--text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {book.author}
-        </div>
-      </div>
-    </>
-  );
-
   return (
-    <div style={{ margin: '10px 18px 4px', padding: '10px 12px', background: 'var(--surface-card-alt)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {isAdmin ? (
-        <button
-          type="button"
-          onClick={onToggleEdit}
-          aria-label="Editar el libro, sus capítulos y volúmenes"
-          style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', width: '100%' }}
-        >
-          {coverAndText}
-          <div
+    <div
+      style={{
+        position: 'relative', margin: '0 18px 4px', padding: '16px 14px 14px', borderRadius: 'var(--radius-lg)',
+        background: 'linear-gradient(180deg, var(--surface-card-alt), var(--surface-card))', boxShadow: 'var(--shadow-sm)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+        <InviteButton clubId={clubId} />
+        <PreferenciasIconButton clubId={clubId} clubBookId={clubBookId} pendingRequestCount={pendingRequestCount} />
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={onToggleEdit}
+            aria-label="Editar el libro, sus capítulos y volúmenes"
             style={{
-              width: 26, height: 26, borderRadius: '50%', background: 'var(--surface-card)', border: '1px solid var(--border-default)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              width: 30, height: 30, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
+              background: 'var(--surface-card)', border: '1px solid var(--border-default)', color: 'var(--accent-600)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
-            <Icon name="pencil" size={12} color="var(--text-secondary)" />
+            <Icon name="pencil" size={13} color="var(--accent-600)" />
+          </button>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+        <div
+          style={{
+            width: 52, height: 74, borderRadius: 7, flexShrink: 0, boxShadow: 'var(--shadow-sm)',
+            background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
+          }}
+        />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {clubName && (
+            <div
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4, background: 'var(--accent-50)', color: 'var(--accent-600)',
+                fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 'var(--radius-pill)', marginBottom: 6,
+                maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}
+            >
+              <Icon name="users" size={10} color="var(--accent-600)" />
+              {clubName}
+            </div>
+          )}
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+            {book.title}
           </div>
-        </button>
-      ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{coverAndText}</div>
-      )}
-      {meeting?.at && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 44 }}>
-          <Icon name="calendar" size={11} color="var(--text-tertiary)" />
-          <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {meeting.dateLabel}
-          </span>
-          <a
-            href={meeting.ctaHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ marginLeft: 'auto', flexShrink: 0, fontSize: 11, fontWeight: 700, color: 'var(--accent-600)', textDecoration: 'none' }}
-          >
-            {meeting.ctaLabel}
-          </a>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
+            {book.author}
+          </div>
+          {meeting?.at && (
+            <div
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10, padding: '6px 10px',
+                borderRadius: 'var(--radius-pill)', background: 'var(--surface-sunken)', maxWidth: '100%',
+              }}
+            >
+              <Icon name="calendar" size={11} color="var(--text-secondary)" />
+              <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {meeting.dateLabel}
+              </span>
+              <a
+                href={meeting.ctaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ marginLeft: 4, flexShrink: 0, fontSize: 11, fontWeight: 700, color: 'var(--accent-600)', textDecoration: 'none', whiteSpace: 'nowrap' }}
+              >
+                {meeting.ctaLabel}
+              </a>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

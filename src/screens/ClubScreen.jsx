@@ -18,9 +18,9 @@ import { Button } from '@/design-system/components/core/Button.jsx';
 
 // El héroe grande ya no vive acá — se ve como tarjeta chica en "Mis clubes
 // de lectura", y tocarla entra directo a esta pantalla en "Tu camino"
-// (ver README). Lo que queda acá es un encabezado liviano (volver + nombre
-// del club + las mismas acciones de siempre) y, debajo, el camino y la
-// actividad del club — el contenido real de "Progreso y Actividad".
+// (ver README). Acá arriba solo queda volver — el nombre del club,
+// invitar y ajustes se mudaron adentro de la tarjeta de Tu camino
+// (ver `backButton`/`fallbackHeader`, más abajo).
 //
 // "Otros libros del club" (migraciones 058/060) se suma como una sección
 // más del mismo carrusel, PERO solo si el club tiene alguno — antes de "Tu
@@ -39,14 +39,22 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
 
   const orderedChapters = orderChapters(chapters, volumes ?? []);
 
-  const headerRight = (
-    <>
-      <InviteButton clubId={club.id} />
-      <PreferenciasIconButton clubId={club.id} clubBookId={clubBookId} pendingRequestCount={isAdmin ? pendingRequestCount : 0} />
-    </>
+  // El botón de volver es navegación de página — queda siempre acá afuera,
+  // nunca se mudó. El nombre del club, invitar y ajustes SÍ se mudaron: si
+  // hay un libro activo, viven adentro de la tarjeta de Tu camino
+  // (BookInfoStrip, ChapterPath.jsx — "Variante C" de las maquetas), así
+  // que acá arriba solo queda la flecha. Sin libro activo no hay tarjeta
+  // donde meterlos, así que este encabezado completo (con nombre, invitar
+  // y ajustes) sigue siendo el único lugar para llegar a esas acciones.
+  const backButton = (
+    <div style={{ padding: '16px 18px 0' }}>
+      <IconButton aria-label="Volver a mis clubes" onClick={() => router.push('/')} size={34}>
+        <Icon name="arrow-left" size={15} />
+      </IconButton>
+    </div>
   );
 
-  const header = (
+  const fallbackHeader = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 14px', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
         <IconButton aria-label="Volver a mis clubes" onClick={() => router.push('/')} size={34}>
@@ -61,7 +69,10 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
           {club.name}
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>{headerRight}</div>
+      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+        <InviteButton clubId={club.id} />
+        <PreferenciasIconButton clubId={club.id} clubBookId={clubBookId} pendingRequestCount={isAdmin ? pendingRequestCount : 0} />
+      </div>
     </div>
   );
 
@@ -84,7 +95,7 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {header}
+      {book ? backButton : fallbackHeader}
 
       {book ? (
         <>
@@ -107,6 +118,8 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
                     currentChapterId={myProgress?.chapter_id ?? null}
                     streakCount={myProgress?.streak_count ?? 0}
                     meeting={meeting}
+                    clubName={club.name}
+                    pendingRequestCount={isAdmin ? pendingRequestCount : 0}
                     commentCounts={commentCounts ?? {}}
                     chapterBadges={chapterBadges ?? {}}
                     companions={companions ?? []}
