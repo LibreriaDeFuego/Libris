@@ -831,7 +831,7 @@ Dos preguntas se conversaron antes de construirlo (mismo criterio de siempre): s
 
 ### Temas de Tu camino (migración 073)
 
-Tu camino tiene 17 caras distintas (El índice, La curva, Las lunas, El mapa…). **El índice** es la que se ve si nadie elige nada.
+Tu camino tiene 4 caras distintas: El índice, La curva, Las lunas y La ficha. **El índice** es la que se ve si nadie elige nada. Hubo 17; se dejaron estas cuatro, rediseñadas, para ir sumando de a poco (las otras quedan en el historial de git, commit `3b67252`). Quien tenía elegida una retirada ve la del club o El índice.
 
 - **Quién decide**: el ícono de paleta en el encabezado abre "Tema del camino". Cada persona elige el suyo para ese libro (`club_book_themes`); quien administra tiene además "Para el club" (`club_books.theme`), que es lo que ven los que no eligieron. Orden: el propio, el del club, El índice. Es por libro del club, no por club ni por cuenta: un libro nuevo parte en El índice.
 - **Solo cambia el aspecto**: todos los temas usan el mismo HTML (`ChapterPath.jsx`), con las mismas acciones. Cada uno es un bloque en `chapterThemes.css` (variables `--t-*` y unos pocos ajustes); los que llevan dibujo lo sacan de `ChapterPathArt.jsx`. El fondo de la página toma el color con `.app-col:has(...)`; la barra de abajo es siempre la misma, sea cual sea el tema. Las hojas y las demás pantallas siguen con el design system de siempre, igual que el modo edición.
