@@ -9,7 +9,6 @@ import { IconButton } from '@/design-system/components/core/IconButton.jsx';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { Input } from '@/design-system/components/forms/Input.jsx';
 import { Avatar } from '@/design-system/components/core/Avatar.jsx';
-import { CoverUploader } from '@/components/CoverUploader';
 import { VisibilityPicker } from '@/components/VisibilityOption';
 import { PlaceAutocompleteInput } from '@/components/PlaceAutocompleteInput';
 
@@ -166,7 +165,7 @@ function JoinRequestRow({ request }) {
   );
 }
 
-export function PreferenciasScreen({ club, book, clubBookId, isBookPrincipal = true, isAdmin, currentUserId, members, pendingRequests = [] }) {
+export function PreferenciasScreen({ club, book, clubBookId, isAdmin, currentUserId, members, pendingRequests = [] }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(updateClubPreferences, initialState);
   const [visibility, setVisibility] = useState(JOIN_MODE_TO_VISIBILITY[club.join_mode] ?? (club.is_private ? 'privado' : 'publico'));
@@ -216,7 +215,6 @@ export function PreferenciasScreen({ club, book, clubBookId, isBookPrincipal = t
       {isAdmin ? (
         <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <input type="hidden" name="clubId" value={club.id} />
-          {book && <input type="hidden" name="bookId" value={book.id} />}
 
           <Section title="El club">
             <div>
@@ -262,63 +260,35 @@ export function PreferenciasScreen({ club, book, clubBookId, isBookPrincipal = t
             )}
           </Section>
 
-          {book && (
-            <Section
-              title={isBookPrincipal ? 'El libro principal' : 'Este libro'}
-            >
-              <div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Título</div>
-                <Input name="bookTitle" defaultValue={book.title} />
+          {book && isAdmin && (
+            <Section title="Eliminar libro">
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
+                El título, el autor, la portada y los capítulos se editan ahora desde "Tu camino", tocando el lápiz de la tarjeta del libro.
               </div>
-              <div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Autor</div>
-                <Input name="bookAuthor" defaultValue={book.author} />
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div
-                  style={{
-                    width: 44, height: 62, borderRadius: 'var(--radius-sm)', flexShrink: 0,
-                    background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
-                  }}
-                />
-                <CoverUploader bookId={book.id} hasCover={Boolean(book.cover_url)} tone="light" />
-              </div>
-
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Link href={`/club/${club.id}/capitulos?libro=${clubBookId}`}>
-                  <Button variant="secondary" size="md" type="button">
-                    <Icon name="list" size={15} />
-                    Gestionar capítulos
-                  </Button>
-                </Link>
-              </div>
-
-              {isAdmin && (
-                confirmDeleteBook ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
-                      Se borran para siempre sus capítulos, comentarios, progreso de lectura y preguntas — de todo el club, no solo lo tuyo. No se puede deshacer.
-                    </div>
-                    {deleteBookError && (
-                      <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
-                        {deleteBookError}
-                      </div>
-                    )}
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <Button variant="secondary" size="md" type="button" onClick={() => setConfirmDeleteBook(false)}>Cancelar</Button>
-                      <Button variant="primary" size="md" type="button" onClick={handleDeleteBook} disabled={deleteBookPending}>
-                        {deleteBookPending ? 'Eliminando…' : `Sí, eliminar "${book.title}"`}
-                      </Button>
-                    </div>
+              {confirmDeleteBook ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
+                    Se borran para siempre sus capítulos, comentarios, progreso de lectura y preguntas — de todo el club, no solo lo tuyo. No se puede deshacer.
                   </div>
-                ) : (
-                  <div>
-                    <Button variant="secondary" size="md" type="button" onClick={() => setConfirmDeleteBook(true)}>
-                      <Icon name="trash-2" size={15} />
-                      Eliminar libro
+                  {deleteBookError && (
+                    <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
+                      {deleteBookError}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <Button variant="secondary" size="md" type="button" onClick={() => setConfirmDeleteBook(false)}>Cancelar</Button>
+                    <Button variant="primary" size="md" type="button" onClick={handleDeleteBook} disabled={deleteBookPending}>
+                      {deleteBookPending ? 'Eliminando…' : `Sí, eliminar "${book.title}"`}
                     </Button>
                   </div>
-                )
+                </div>
+              ) : (
+                <div>
+                  <Button variant="secondary" size="md" type="button" onClick={() => setConfirmDeleteBook(true)}>
+                    <Icon name="trash-2" size={15} />
+                    Eliminar libro
+                  </Button>
+                </div>
               )}
             </Section>
           )}
