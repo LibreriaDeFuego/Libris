@@ -529,34 +529,6 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
           })}
         </div>
 
-        {isAdmin && (
-          <div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', height: 22 }}>
-              <div />
-              <div style={{ width: 3, borderLeft: '3px dashed var(--neutral-200)', justifySelf: 'center' }} />
-              <div />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', alignItems: 'center', gap: 12 }}>
-              <div style={{ textAlign: 'right', fontSize: 12.5, fontWeight: 700, color: 'var(--accent-600)', lineHeight: 1.3 }}>
-                + Agregar<br />capítulo {nextNumber}
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddChapter(true)}
-                aria-label="Agregar el próximo capítulo"
-                style={{
-                  width: 44, height: 44, borderRadius: '50%', justifySelf: 'center',
-                  background: 'var(--accent-50)', border: '2px dashed var(--accent-500)', color: 'var(--accent-600)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-                }}
-              >
-                <Icon name="plus" size={18} />
-              </button>
-              <div />
-            </div>
-          </div>
-        )}
-
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', height: 26 }}>
             <div />
