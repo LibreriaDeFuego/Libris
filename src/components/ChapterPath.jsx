@@ -9,7 +9,7 @@ import { Textarea } from '@/design-system/components/forms/Textarea.jsx';
 import { Modal } from '@/design-system/components/feedback/Modal.jsx';
 import { updateProgress, getChapterQuestions, answerChapterQuestion } from '@/app/actions/clubs';
 import { ChapterComposerTabs } from '@/components/ChapterComposerTabs';
-import { AddChapterModal, EditableChapterList, BookInfoEditForm, ChapterQuestionsModal } from '@/components/ChapterAdminPanels';
+import { AddChapterModal, EditableChapterList, BookInfoEditForm } from '@/components/ChapterAdminPanels';
 import { badgeTypeOf, badgeSentence } from '@/lib/chapterBadges';
 
 // Lo leído ya no es un color plano: el camino recorrido va de un gris
@@ -140,12 +140,12 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   // un admin). Un solo lápiz (en la tira del libro) prende `editMode`, que
   // convierte TODO el camino en un editor inline — sin lápiz por nodo ni
   // un modal por capítulo (ver EditableChapterList/BookInfoEditForm en
-  // ChapterAdminPanels.jsx). Las preguntas de un capítulo puntual siguen
-  // siendo su propia hoja chica (`ChapterQuestionsModal`), tanto desde acá
-  // como desde el distintivo de cada nodo.
+  // ChapterAdminPanels.jsx). Ahí cada fila también se puede borrar entera
+  // (no tiene ninguna relación con las preguntas de un capítulo — esas
+  // siguen viéndose/respondiéndose solo desde el distintivo de cada nodo,
+  // `openQuestionsFor`/`questionQueue`, más abajo).
   const [showAddChapter, setShowAddChapter] = useState(false);
   const [editMode, setEditMode] = useState(false);
-  const [questionsForChapter, setQuestionsForChapter] = useState(null);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -337,7 +337,6 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
           chapters={chapters}
           volumes={volumes}
           nextNumber={nextNumber}
-          onOpenQuestions={setQuestionsForChapter}
           onAddChapter={() => setShowAddChapter(true)}
         />
       ) : (
@@ -651,15 +650,6 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
         />
       )}
 
-      {questionsForChapter && (
-        <ChapterQuestionsModal
-          chapter={questionsForChapter}
-          clubBookId={clubBookId}
-          isAdmin={isAdmin}
-          currentUserId={currentUserId}
-          onClose={() => setQuestionsForChapter(null)}
-        />
-      )}
     </div>
   );
 }

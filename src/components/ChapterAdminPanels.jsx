@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { Modal } from '@/design-system/components/feedback/Modal.jsx';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { Button } from '@/design-system/components/core/Button.jsx';
 import { Input } from '@/design-system/components/forms/Input.jsx';
 import { CoverUploader } from '@/components/CoverUploader';
-import { addChapter, renameChapter, createVolume, renameVolume, updateClubBookDetails, getChapterQuestions } from '@/app/actions/clubs';
-import { ChapterQuestionsManager } from '@/screens/GestionCapitulosScreen.jsx';
+import { addChapter, renameChapter, deleteChapter, createVolume, renameVolume, updateClubBookDetails } from '@/app/actions/clubs';
 import { groupChaptersByVolume } from '@/lib/orderChapters';
 
 // Los tres paneles de administrar el libro/los capítulos, movidos a Tu
@@ -150,29 +149,6 @@ export function AddChapterModal({ clubBookId, volumes, nextNumber, onClose }) {
   );
 }
 
-// Preguntas de un capítulo — se abre desde el broche de cada fila en modo
-// edición (ver EditableChapterList) o desde el distintivo del propio nodo
-// en el camino. Antes vivía como una segunda vista dentro de un modal de
-// "editar capítulo"; con el modo edición inline (variante B) ya no hace
-// falta ese modal — esta quedó como su propia hoja, chica y directa.
-export function ChapterQuestionsModal({ chapter, clubBookId, isAdmin, currentUserId, onClose }) {
-  const [questions, setQuestions] = useState(undefined);
-
-  useEffect(() => {
-    getChapterQuestions(chapter.id).then((result) => setQuestions(result?.questions ?? []));
-  }, [chapter.id]);
-
-  return (
-    <Modal title={`Cap. ${chapter.number} — Preguntas`} onClose={onClose}>
-      {questions === undefined ? (
-        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', padding: '8px 0' }}>Cargando…</div>
-      ) : (
-        <ChapterQuestionsManager chapterId={chapter.id} clubBookId={clubBookId} questions={questions} isAdmin={isAdmin} currentUserId={currentUserId} />
-      )}
-    </Modal>
-  );
-}
-
 // Un volumen, en modo edición — tocar su nombre lo vuelve un campo (mismo
 // gesto que `VolumeHeader` en "Gestionar capítulos").
 function EditableVolumeHeader({ volume }) {
@@ -230,12 +206,18 @@ function EditableVolumeHeader({ volume }) {
 // (`renameChapter` ya lo soportaba). Por eso esto reemplaza la idea de
 // arrastrar para reordenar (variante B, como se mockeó) — es más simple
 // y más confiable en el celular que un drag-and-drop de verdad, y no
-// hace falta ninguna Server Action nueva.
-function EditableChapterRow({ chapter, onOpenQuestions }) {
+// hace falta ninguna Server Action nueva. El broche de "Preguntas" que
+// tenía esta fila se sacó (se pidió explícito) — en su lugar, borrar el
+// capítulo entero (`deleteChapter`, migración 072: sus comentarios se
+// borran con él, el progreso de cada quien solo deja de apuntarle).
+function EditableChapterRow({ chapter }) {
   const [number, setNumber] = useState(String(chapter.number));
   const [title, setTitle] = useState(chapter.title ?? '');
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletePending, startDelete] = useTransition();
+  const [deleteError, setDeleteError] = useState(null);
 
   function save(changes) {
     const formData = new FormData();
@@ -248,6 +230,33 @@ function EditableChapterRow({ chapter, onOpenQuestions }) {
       const result = await renameChapter(formData);
       if (result?.error) setError(result.error);
     });
+  }
+
+  function confirmAndDelete() {
+    const formData = new FormData();
+    formData.set('chapterId', chapter.id);
+    setDeleteError(null);
+    startDelete(async () => {
+      const result = await deleteChapter(formData);
+      if (result?.error) setDeleteError(result.error);
+    });
+  }
+
+  if (confirmDelete) {
+    return (
+      <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', marginBottom: 2 }}>
+        <div style={{ padding: '0 10px', fontSize: 'var(--fs-2xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
+          Se borra el Cap. {chapter.number} con sus comentarios. No se puede deshacer.
+        </div>
+        {deleteError && <div style={{ padding: '0 10px', color: 'var(--danger)', fontSize: 'var(--fs-2xs)' }}>{deleteError}</div>}
+        <div style={{ display: 'flex', gap: 8, padding: '0 10px' }}>
+          <Button variant="secondary" size="sm" type="button" onClick={() => setConfirmDelete(false)}>Cancelar</Button>
+          <Button variant="primary" size="sm" type="button" onClick={confirmAndDelete} disabled={deletePending}>
+            {deletePending ? 'Borrando…' : 'Sí, borrar'}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -280,15 +289,15 @@ function EditableChapterRow({ chapter, onOpenQuestions }) {
         />
         <button
           type="button"
-          onClick={onOpenQuestions}
-          aria-label={`Preguntas del Cap. ${chapter.number}`}
+          onClick={() => setConfirmDelete(true)}
+          aria-label={`Borrar el Cap. ${chapter.number}`}
           style={{
             flexShrink: 0, width: 32, height: 32, borderRadius: '50%', padding: 0, cursor: 'pointer',
-            background: 'var(--surface-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)',
+            background: 'var(--surface-card)', border: '1px solid var(--border-default)', color: 'var(--danger)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}
         >
-          <Icon name="clipboard-list" size={13} />
+          <Icon name="trash-2" size={13} />
         </button>
       </div>
       {error && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-2xs)', marginTop: 4 }}>{error}</div>}
@@ -300,9 +309,8 @@ function EditableChapterRow({ chapter, onOpenQuestions }) {
 // libro (ver BookInfoStrip en ChapterPath.jsx), reemplaza TODO lo que
 // tenía un lápiz propio antes (un broche por nodo, un modal por capítulo):
 // ahora es una sola lista plana, agrupada por volumen igual que "Gestionar
-// capítulos", con cada fila ya editable. `onOpenQuestions` abre
-// `ChapterQuestionsModal` para ese capítulo puntual.
-export function EditableChapterList({ clubBookId, chapters, volumes, nextNumber, onOpenQuestions, onAddChapter }) {
+// capítulos", con cada fila ya editable (y borrable).
+export function EditableChapterList({ clubBookId, chapters, volumes, nextNumber, onAddChapter }) {
   const groups = groupChaptersByVolume(chapters, volumes);
   return (
     <div style={{ padding: '4px 18px 20px', display: 'flex', flexDirection: 'column' }}>
@@ -318,7 +326,7 @@ export function EditableChapterList({ clubBookId, chapters, volumes, nextNumber,
             )
           )}
           {group.chapters.map((chapter) => (
-            <EditableChapterRow key={chapter.id} chapter={chapter} onOpenQuestions={() => onOpenQuestions(chapter)} />
+            <EditableChapterRow key={chapter.id} chapter={chapter} />
           ))}
         </div>
       ))}

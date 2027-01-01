@@ -279,6 +279,24 @@ export async function renameChapter(formData) {
   return { error: null };
 }
 
+// Borra un capítulo del todo — desde el modo edición de Tu camino. Solo
+// administradores (lo impone RLS, migración 072). Sus comentarios se
+// borran con él; el progreso de cada miembro solo deja de apuntar a ese
+// capítulo (no se borra su fila entera, ver la misma migración).
+export async function deleteChapter(formData) {
+  const supabase = await createClient();
+  await requireUser(supabase);
+
+  const chapterId = formData.get('chapterId')?.toString();
+  if (!chapterId) return { error: 'Falta el capítulo.' };
+
+  const { error } = await supabase.from('chapters').delete().eq('id', chapterId);
+  if (error) return { error: friendlyDbError(error) };
+
+  revalidatePath('/', 'layout');
+  return { error: null };
+}
+
 // Crea un volumen nuevo (p. ej. "Libro 2" o "2027") al final de la lista.
 // Solo administradores.
 export async function createVolume(formData) {
