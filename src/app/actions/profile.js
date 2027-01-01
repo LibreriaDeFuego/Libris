@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/requireUser';
 import { friendlyDbError } from '@/lib/friendlyError';
+import { isProfileColor } from '@/lib/profileColors';
 import { isValidUsername, normalizeUsername, USERNAME_HELP, USERNAME_COOKIE } from '@/lib/username';
 
 // Una vez que el perfil tiene username, el middleware ya no necesita
@@ -84,9 +85,14 @@ export async function updateProfile(prevState, formData) {
     ? { share_started: formData.has('shareStarted'), share_finished: formData.has('shareFinished') }
     : {};
 
+  // El color (migración 075) solo viaja si la persona tocó una muestra: si
+  // no, sigue el automático.
+  const chosenColor = formData.get('profileColor')?.toString();
+  const color = isProfileColor(chosenColor) ? { profile_color: chosenColor } : {};
+
   const { error } = await supabase
     .from('profiles')
-    .update({ display_name: displayName, bio, username, ...readingPrefs })
+    .update({ display_name: displayName, bio, username, ...readingPrefs, ...color })
     .eq('id', user.id);
   if (error) {
     if (error.code === '23505') return { error: 'Ese nombre de usuario ya está en uso.' };

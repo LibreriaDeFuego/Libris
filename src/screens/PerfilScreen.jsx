@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useActionState } from 'react';
+import { useState, useEffect, useId, useRef, useActionState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { updateProfile } from '@/app/actions/profile';
@@ -16,7 +16,9 @@ import { PostComposer } from '@/components/PostComposer';
 import { UsernameField } from '@/components/UsernameField';
 import { ActivityCard } from '@/components/ActivityCard';
 import { FollowButton } from '@/components/FollowButton';
+import { PROFILE_COLORS } from '@/lib/profileColors';
 import { SITE_URL } from '@/lib/siteUrl';
+import '@/components/profilePage.css';
 
 const initialState = { error: null };
 
@@ -34,14 +36,16 @@ function ReadingPref({ name, label, example, defaultChecked }) {
 
 // El formulario del propio perfil: nombre, usuario, bio y foto. Se abre
 // desde el menú de los tres puntos (PerfilScreen controla el estado
-// "editing") y se cierra solo al guardar con éxito — sin botón de cerrar aparte.
-function EditProfileFields({ profile, onClose }) {
+// "editing") y se cierra solo al guardar con éxito. El color elegido se ve
+// al instante en toda la pantalla: "Cancelar" vuelve al que estaba.
+function EditProfileFields({ profile, color, pickedColor, onColor, onSaved, onCancel }) {
   const [state, action, pending] = useActionState(updateProfile, initialState);
   const [username, setUsernameValue] = useState(profile.username ?? '');
 
   useEffect(() => {
-    if (state?.saved) onClose();
-  }, [state, onClose]);
+    if (state?.saved) onSaved();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al llegar la respuesta
+  }, [state]);
 
   return (
     <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
@@ -49,9 +53,24 @@ function EditProfileFields({ profile, onClose }) {
       <Input name="displayName" defaultValue={profile.display_name} placeholder="Tu nombre" required />
       <UsernameField value={username} onChange={setUsernameValue} currentUsername={profile.username ?? null} />
       <Textarea name="bio" defaultValue={profile.bio ?? ''} placeholder="Una frase corta sobre ti (opcional)" rows={2} />
+      {profile.canChooseColor && (
+        <fieldset style={{ border: 0, margin: '6px 0 4px', padding: 0, minWidth: 0 }}>
+          <legend>Color de tu perfil</legend>
+          {pickedColor && <input type="hidden" name="profileColor" value={pickedColor} />}
+          <div className="pf-colors">
+            {PROFILE_COLORS.map((c) => (
+              <label key={c.id} data-pf={c.id}>
+                <input type="radio" name="colorChoice" value={c.id} checked={color === c.id} onChange={() => onColor(c.id)} />
+                <span className="pf-dot" />
+                <span>{c.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {profile.readingPrefs && (
         <fieldset style={{ border: 0, margin: '6px 0 4px', padding: 0, minWidth: 0 }}>
-          <legend style={{ padding: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lg)', color: 'var(--text-primary)' }}>Avisos de lectura</legend>
+          <legend>Avisos de lectura</legend>
           <p style={{ margin: '2px 0 8px', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
             Lo que Libris cuenta por ti en Inicio. Nunca se muestra en qué club lo lees.
           </p>
@@ -67,6 +86,9 @@ function EditProfileFields({ profile, onClose }) {
       )}
       <Button variant="primary" size="sm" type="submit" disabled={pending} style={{ width: '100%' }}>
         {pending ? 'Guardando…' : 'Guardar'}
+      </Button>
+      <Button variant="secondary" size="sm" type="button" disabled={pending} onClick={onCancel} style={{ width: '100%' }}>
+        Cancelar
       </Button>
     </form>
   );
@@ -165,169 +187,154 @@ function ProfileMenu({ profileId, onEdit }) {
 }
 
 
-// Una portada dentro de la estantería del encabezado — mismo criterio de
-// siempre para un libro sin portada subida (fondo sólido accent-500, ver
-// PreferenciasScreen/MisClubesScreen), pero acá SE LE SUMA el título
-// encima: a diferencia de esos otros lugares (que muestran el título
-// aparte, como texto), acá la portada es lo único que hay — sin el
-// título, un libro sin portada sería un rectángulo de color sin ninguna
-// pista de cuál es.
-function BookCover({ book }) {
+// El papel estampado detrás de la etiqueta.
+function Paper() {
+  const id = useId();
+  const arch = (x, y) => (
+    <g transform={`translate(${x} ${y})`} fill="none">
+      <path d="M0 30C0 10 15 0 30 0s30 10 30 30" stroke="var(--pf-line)" strokeWidth="7" />
+      <path d="M14 30c0-9 7-14 16-14s16 5 16 14" stroke="var(--pf-accent)" strokeWidth="4" opacity=".55" />
+    </g>
+  );
   return (
-    <div
-      style={{
-        flex: '0 0 104px', height: 142, borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)',
-        overflow: 'hidden', position: 'relative', display: 'flex', alignItems: 'flex-end', padding: 10,
-        background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
-      }}
-    >
-      {!book.cover_url && (
-        <>
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 52%, rgba(0,0,0,.52) 100%)' }} />
-          <span style={{ position: 'relative', fontFamily: 'var(--font-display)', fontSize: 12.5, lineHeight: 1.25, color: '#fff' }}>
-            {book.title}
-          </span>
-        </>
-      )}
-    </div>
+    <svg className="pf-paper" aria-hidden="true">
+      <pattern id={id} width="60" height="60" patternUnits="userSpaceOnUse">
+        {arch(0, 0)}{arch(-30, 30)}{arch(30, 30)}
+      </pattern>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
   );
 }
 
-// El encabezado del perfil — mockup aprobado en el chat ("Perfil y
-// Estantería"): la estantería con los libros que la persona terminó
-// (booksRead, profile_books_read) va arriba de todo, uno al lado del
-// otro en orden, deslizable si no entran todos; el avatar queda
-// centrado, superpuesto sobre su borde inferior. Sin libros leídos
-// todavía, el avatar se muestra solo, sin estantería. Se llega a "Mi
-// biblioteca" tocando la estantería (o el número "Libros", más abajo) —
-// migración 046. `no-scrollbar` (globals.css, mismo que ya usa el
-// carrusel de "Tu camino"/"Actividad del club") esconde la barra de
-// scroll nativa sin tocar el scroll en sí — se sigue deslizando igual,
-// con el dedo o el mouse, solo que sin la barra fea abajo.
-function ProfileHero({ profile, booksRead, libraryHref }) {
-  if (booksRead.length === 0) {
-    return (
-      <Link href={libraryHref} style={{ display: 'flex', justifyContent: 'center' }}>
-        <Avatar name={profile.display_name} src={profile.avatar_url} size={84} />
-      </Link>
-    );
+const CORNERS = [['left', 'top', 0], ['right', 'top', 90], ['right', 'bottom', 180], ['left', 'bottom', 270]];
+
+function Plate({ children }) {
+  return (
+    <section className="pf-plate">
+      {CORNERS.map(([x, y, turn]) => (
+        <svg key={turn} className="pf-corner" viewBox="0 0 26 26" aria-hidden="true" style={{ [x]: 9, [y]: 9, transform: `rotate(${turn}deg)` }}>
+          <path d="M0 0h19.2v3L4 19.2H0z" />
+          <path d="M19 1.2A18 18 0 0 1 1.2 19" />
+        </svg>
+      ))}
+      <div className="pf-in">{children}</div>
+    </section>
+  );
+}
+
+// Los libros leídos (booksRead, profile_books_read), deslizables. Tocar
+// cualquiera abre "Mi biblioteca" (migración 046), igual que la foto y el
+// número "Libros". Un libro sin portada muestra su título.
+function Books({ books, href, isOwn }) {
+  if (books.length === 0) {
+    return isOwn ? <Link href={href} className="pf-nobooks">Agrega los libros que ya leíste</Link> : null;
   }
   return (
-    <Link href={libraryHref} style={{ position: 'relative', display: 'block' }}>
-      <div
-        className="no-scrollbar"
-        style={{
-          display: 'flex', gap: 12, height: 142, overflowX: 'auto', overflowY: 'hidden',
-          WebkitOverflowScrolling: 'touch', padding: '2px 2px 10px',
-        }}
-      >
-        {booksRead.map((book) => <BookCover key={book.book_id} book={book} />)}
-      </div>
-      <div
-        style={{
-          position: 'absolute', left: '50%', bottom: -26, transform: 'translateX(-50%)',
-          padding: 4, borderRadius: 'var(--radius-round)', background: 'var(--surface-page)', boxShadow: 'var(--shadow-md)',
-        }}
-      >
-        <Avatar name={profile.display_name} src={profile.avatar_url} size={84} />
-      </div>
+    <Link href={href} className="pf-books no-scrollbar" aria-label="Abrir la biblioteca">
+      {books.map((book) => (
+        <span key={book.book_id} className="pf-book" style={book.cover_url ? { backgroundImage: `url("${book.cover_url}")` } : undefined}>
+          {!book.cover_url && book.title}
+        </span>
+      ))}
     </Link>
   );
 }
 
 export function PerfilScreen({ profile, isOwn, isFollowing, stats, activity, booksRead = [], myClubIds, myProfileId }) {
   const router = useRouter();
+  const topRef = useRef(null);
   const [editing, setEditing] = useState(false);
+  const [pickedColor, setPickedColor] = useState(null);
+  const color = pickedColor ?? profile.color;
   const libraryHref = isOwn ? '/perfil/biblioteca' : `/perfil/${profile.id}/biblioteca`;
+  const longestWord = Math.max(...profile.display_name.split(/\s+/).map((w) => w.length));
+
+  function showEditor(open) {
+    setEditing(open);
+    topRef.current.scrollIntoView();
+  }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22, padding: '20px 18px 24px' }}>
-      {isOwn ? (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estático de /public, no una foto de contenido */}
-          <img src="/logo-libris.png" alt="Libris" style={{ height: 26, width: 'auto', display: 'block' }} />
-          <ProfileMenu profileId={profile.id} onEdit={() => setEditing(true)} />
-        </div>
-      ) : (
-        <IconButton aria-label="Volver" onClick={() => router.back()}>
-          <Icon name="arrow-left" size={18} />
-        </IconButton>
-      )}
-
-      <div>
-        <ProfileHero profile={profile} booksRead={booksRead} libraryHref={libraryHref} />
-
-        <div style={{ marginTop: booksRead.length > 0 ? 40 : 14, textAlign: 'center' }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)' }}>
-            {profile.display_name}
-          </div>
-          {profile.username && (
-            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>@{profile.username}</div>
-          )}
-          {profile.bio && (
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginTop: 6, lineHeight: 'var(--lh-snug)', maxWidth: 280, marginInline: 'auto' }}>
-              {profile.bio}
-            </div>
+    <div ref={topRef} className="pf" data-pf={color}>
+      <div className="pf-top">
+        <Paper />
+        <div className="pf-head">
+          {isOwn ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- logo estático de /public, no una foto de contenido */}
+              <img src="/logo-libris-cream.png" alt="Libris" />
+              <ProfileMenu profileId={profile.id} onEdit={() => showEditor(true)} />
+            </>
+          ) : (
+            <IconButton aria-label="Volver" onClick={() => router.back()}>
+              <Icon name="arrow-left" size={20} />
+            </IconButton>
           )}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 34, marginTop: 14 }}>
-          <Link href={libraryHref} style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lg)', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {stats.book_count}
+        <Plate>
+          {isOwn && editing ? (
+            <div className="pf-edit">
+              <h1>Editar perfil</h1>
+              <div className="pf-photo"><Avatar name={profile.display_name} src={profile.avatar_url} size={92} /></div>
+              <EditProfileFields
+                profile={profile}
+                color={color}
+                pickedColor={pickedColor}
+                onColor={setPickedColor}
+                onSaved={() => showEditor(false)}
+                onCancel={() => { setPickedColor(null); showEditor(false); }}
+              />
             </div>
-            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)' }}>Libros</div>
-          </Link>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lg)', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {stats.follower_count}
-            </div>
-            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)' }}>Seguidores</div>
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lg)', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {stats.following_count}
-            </div>
-            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)' }}>Siguiendo</div>
-          </div>
-        </div>
-
-        {!isOwn && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
-            <FollowButton profileId={profile.id} initialFollowing={isFollowing} />
-          </div>
-        )}
-
-        {isOwn && editing && (
-          <div style={{ marginTop: 14 }}>
-            <EditProfileFields profile={profile} onClose={() => setEditing(false)} />
-          </div>
-        )}
+          ) : (
+            <>
+              <p className="pf-ex">Ex libris</p>
+              <Link href={libraryHref} className="pf-photo">
+                <Avatar name={profile.display_name} src={profile.avatar_url} size={168} />
+              </Link>
+              <h1 className={`pf-name${profile.display_name.length > 13 ? ' is-long' : ''}`} style={{ '--w': longestWord }}>{profile.display_name}</h1>
+              {profile.username && <p className="pf-user">@{profile.username}</p>}
+              {profile.bio && <p className="pf-bio">{profile.bio}</p>}
+              <div className="pf-stats">
+                <Link href={libraryHref}><b>{stats.book_count}</b>Libros</Link>
+                <div><b>{stats.follower_count}</b>Seguidores</div>
+                <div><b>{stats.following_count}</b>Siguiendo</div>
+              </div>
+            </>
+          )}
+        </Plate>
       </div>
 
-      <div>
-        {isOwn && (
-          <div style={{ marginBottom: 16 }}>
-            <PostComposer profile={profile} />
-          </div>
-        )}
-        {activity.length === 0 ? (
-          <div style={{ color: 'var(--text-tertiary)', fontSize: 'var(--fs-sm)', padding: '24px 0', textAlign: 'center' }}>
-            {isOwn ? 'Todavía no comentaste ni compartiste nada.' : 'Todavía no compartió nada que puedas ver.'}
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--border-subtle)' }}>
-            {/* author/isOwn/personName se arman con los datos de CADA item
-                (item.profile_id/display_name/avatar_url), no con los de
-                "profile" (la página que se está mirando) — migración 039:
-                un repost muestra el autor ORIGINAL del contenido, que no
-                es necesariamente profile.id (podés ver, en el perfil de
-                alguien, algo que esa persona reposteó de un tercero). Para
-                el resto de las tarjetas (no reposteadas) da exactamente lo
-                mismo: item.profile_id siempre es profile.id ahí. */}
-            {activity.map((item) => (
+      {!isOwn && (
+        <div className="pf-follow">
+          <FollowButton profileId={profile.id} initialFollowing={isFollowing} />
+        </div>
+      )}
+      <Books books={booksRead} href={libraryHref} isOwn={isOwn} />
+      {isOwn && (
+        <PostComposer
+          profile={profile}
+          trigger={(open) => (
+            <button type="button" className="pf-compose" aria-label="Escribir algo sobre lo que estás leyendo" onClick={open}>
+              <Avatar name={profile.display_name} src={profile.avatar_url} size={36} />
+              ¿Qué estás leyendo?
+            </button>
+          )}
+        />
+      )}
+
+      {activity.length === 0 ? (
+        <div className="pf-empty">
+          {isOwn ? 'Todavía no has comentado ni compartido nada.' : 'Todavía no ha compartido nada que puedas ver.'}
+        </div>
+      ) : (
+        <div className="pf-posts">
+          {/* author/isOwn/personName salen de CADA item, no de "profile":
+              un repost (migración 039) muestra a quien escribió el original,
+              que puede ser otra persona. */}
+          {activity.map((item) => (
+            <div key={item.repost_id ?? item.id} className="pf-card">
               <ActivityCard
-                key={item.repost_id ?? item.id}
                 activity={item}
                 canOpenClub={myClubIds.has(item.club_id)}
                 personName={item.display_name}
@@ -335,10 +342,10 @@ export function PerfilScreen({ profile, isOwn, isFollowing, stats, activity, boo
                 author={{ id: item.profile_id, display_name: item.display_name, avatar_url: item.avatar_url }}
                 myProfileId={myProfileId}
               />
-            ))}
-          </div>
-        )}
-      </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

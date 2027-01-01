@@ -49,6 +49,7 @@ export function FollowButton({ profileId, initialFollowing, size = 'sm' }) {
         onClick={() => (following ? setConfirmOpen(true) : follow())}
         disabled={pending}
         type="button"
+        className={following ? 'is-on' : undefined}
       >
         {pending && !confirmOpen ? '…' : following ? 'Siguiendo' : 'Seguir'}
       </Button>

@@ -301,6 +301,14 @@ Inicio cuenta cuándo alguien empieza o termina un libro: la portada a todo el a
 - **Piezas**: `FeedNotice.jsx`, `readingNotices.js` (en `lib` y en `actions`) y el final de `feedPages.css`.
 - La migración va antes que el código, pero si faltara, Inicio y el Perfil funcionan igual, sin avisos.
 
+### El Perfil como ex libris, con color propio (migración 075)
+
+El Perfil es una etiqueta de libro (`PerfilScreen.jsx`, `profilePage.css`): foto, nombre, usuario, frase y números en un marco; debajo, Seguir (en el de otra persona), los libros leídos, publicar (en el propio) y las publicaciones. Reemplaza a la estantería con el avatar encima; las acciones son las mismas.
+
+- **El color**: hay ocho combinaciones (`src/lib/profileColors.js`, colores en `profilePage.css`). Quien no elige recibe siempre la misma, según el id de su cuenta, y todos la ven igual. Se cambia en "Editar perfil", con vista previa al instante; se guarda en `profiles.profile_color` (vacío = automático).
+- **Agregar un color**: sumarlo al final de la lista y su línea en el CSS. No requiere migración, y el reparto automático no cambia.
+- **Sin la 075** el Perfil se ve igual, con el color automático, y "Editar perfil" no ofrece cambiarlo.
+
 ### Nombre de usuario único (migración 017)
 
 Además del nombre para mostrar, cada perfil tiene un `@usuario` propio y único (minúsculas, letras/números/guion bajo/punto, 3 a 20 caracteres, sin empezar/terminar/repetir el punto — regla compartida en `src/lib/username.js`) — sirve para distinguir a dos personas con el mismo nombre en el buscador y en el perfil.

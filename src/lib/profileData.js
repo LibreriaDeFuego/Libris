@@ -1,5 +1,6 @@
 import { signCommentImageUrls } from '@/lib/commentPhotos';
 import { getReadingPrefs } from '@/lib/readingNotices';
+import { getProfileColor } from '@/lib/profileColors';
 
 // Todo lo que necesita la pantalla de Perfil, para un profileId puntual —
 // compartido entre "mi perfil" (/perfil) y "el perfil de otra persona"
@@ -7,7 +8,7 @@ import { getReadingPrefs } from '@/lib/readingNotices';
 export async function getProfileData(supabase, viewerId, targetProfileId) {
   const isOwn = targetProfileId === viewerId;
 
-  const [{ data: profile }, { data: stats }, { data: activity }, { data: booksRead }, followRow, readingPrefs] = await Promise.all([
+  const [{ data: profile }, { data: stats }, { data: activity }, { data: booksRead }, followRow, readingPrefs, color] = await Promise.all([
     supabase.from('profiles').select('id, display_name, username, avatar_url, bio').eq('id', targetProfileId).maybeSingle(),
     supabase.rpc('profile_stats', { target_profile_id: targetProfileId }).maybeSingle(),
     supabase.rpc('profile_activity', { target_profile_id: targetProfileId, limit_count: 20 }),
@@ -19,6 +20,7 @@ export async function getProfileData(supabase, viewerId, targetProfileId) {
       ? Promise.resolve({ data: null })
       : supabase.from('follows').select('follower_id').eq('follower_id', viewerId).eq('followed_id', targetProfileId).maybeSingle(),
     isOwn ? getReadingPrefs(supabase, viewerId) : null,
+    getProfileColor(supabase, targetProfileId),
   ]);
 
   // Un comentario compartido con foto adjunta trae, todavía, el path
@@ -27,7 +29,7 @@ export async function getProfileData(supabase, viewerId, targetProfileId) {
   const resolvedBooksRead = booksRead ?? [];
 
   return {
-    profile: profile && { ...profile, readingPrefs },
+    profile: profile && { ...profile, readingPrefs, ...color },
     isOwn,
     isFollowing: Boolean(followRow?.data),
     // El "Libros" de las tres estadísticas pasa a salir de booksRead, no
