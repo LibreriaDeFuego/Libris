@@ -9,6 +9,7 @@ import { Textarea } from '@/design-system/components/forms/Textarea.jsx';
 import { Modal } from '@/design-system/components/feedback/Modal.jsx';
 import { updateProgress, getChapterQuestions, answerChapterQuestion } from '@/app/actions/clubs';
 import { ChapterComposerTabs } from '@/components/ChapterComposerTabs';
+import { AddChapterModal, EditChapterModal, EditBookModal } from '@/components/ChapterAdminPanels';
 import { badgeTypeOf, badgeSentence } from '@/lib/chapterBadges';
 
 // Lo leído ya no es un color plano: el camino recorrido va de un gris
@@ -133,6 +134,15 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   const [questionQueue, setQuestionQueue] = useState(null); // { chapterLabel, total, items } | null — migración 053/054; "items" se va achicando a medida que se responde/salta cada una
   const currentNodeRef = useRef(null);
 
+  // Administrar el libro y los capítulos, ahora desde el propio camino
+  // (antes, Preferencias → "El libro principal" → "Gestionar capítulos" —
+  // cuatro toques para la acción más frecuente de un admin). Los tres
+  // paneles viven en `ChapterAdminPanels.jsx`; acá solo se decide cuál
+  // está abierto.
+  const [showAddChapter, setShowAddChapter] = useState(false);
+  const [editingChapterId, setEditingChapterId] = useState(null);
+  const [showEditBook, setShowEditBook] = useState(false);
+
   useEffect(() => {
     if (!toast) return undefined;
     const t = setTimeout(() => setToast(null), 2400);
@@ -200,6 +210,11 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
   function chapterLabel(chapter) {
     return chapter.title ? `Cap. ${chapter.number}` : (chapter.label ?? `Cap. ${chapter.number}`);
   }
+
+  // El número sugerido para el próximo capítulo — mismo criterio que
+  // "Gestionar capítulos" de siempre.
+  const nextNumber = chapters.length > 0 ? Math.max(...chapters.map((c) => c.number)) + 1 : 1;
+  const editingChapter = editingChapterId ? chapters.find((c) => c.id === editingChapterId) : null;
 
   // El broche "+" de cada nodo — abre (o cierra, si ya estaba abierto) el
   // panel para agregar algo en ese capítulo, sin ir a la pantalla de
@@ -310,6 +325,8 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
           <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>Nadie más registró su progreso todavía.</div>
         )}
       </div>
+
+      <BookInfoStrip book={book} isAdmin={isAdmin} onEdit={() => setShowEditBook(true)} />
 
       <div style={{ position: 'relative', padding: '10px 24px 4px' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -436,6 +453,20 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
                         {myBadge.emoji}
                       </div>
                     )}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingChapterId(chapter.id)}
+                        aria-label={`Editar el ${chapterLabel(chapter)}`}
+                        style={{
+                          position: 'absolute', bottom: -6, left: -9, width: 20, height: 20, borderRadius: '50%',
+                          background: 'var(--surface-card)', border: '2px solid var(--surface-page)', boxShadow: 'var(--shadow-sm)',
+                          color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
+                        }}
+                      >
+                        <Icon name="pencil" size={10} />
+                      </button>
+                    )}
                   </div>
                   <div style={{ textAlign: 'left' }}>
                     <NodeLabel chapter={chapter} isCurrent={isCurrent} isDone={isDone} align="left" />
@@ -499,6 +530,34 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
             );
           })}
         </div>
+
+        {isAdmin && (
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', height: 22 }}>
+              <div />
+              <div style={{ width: 3, borderLeft: '3px dashed var(--neutral-200)', justifySelf: 'center' }} />
+              <div />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', alignItems: 'center', gap: 12 }}>
+              <div style={{ textAlign: 'right', fontSize: 12.5, fontWeight: 700, color: 'var(--accent-600)', lineHeight: 1.3 }}>
+                + Agregar<br />capítulo {nextNumber}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddChapter(true)}
+                aria-label="Agregar el próximo capítulo"
+                style={{
+                  width: 44, height: 44, borderRadius: '50%', justifySelf: 'center',
+                  background: 'var(--accent-50)', border: '2px dashed var(--accent-500)', color: 'var(--accent-600)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                }}
+              >
+                <Icon name="plus" size={18} />
+              </button>
+              <div />
+            </div>
+          </div>
+        )}
 
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 48px 1fr', height: 26 }}>
@@ -582,7 +641,82 @@ export function ChapterPath({ clubId, clubBookId, book, chapters, volumes = [], 
           onDismiss={() => setQuestionQueue(null)}
         />
       )}
+
+      {showAddChapter && (
+        <AddChapterModal
+          clubBookId={clubBookId}
+          volumes={volumes}
+          nextNumber={nextNumber}
+          onClose={() => setShowAddChapter(false)}
+        />
+      )}
+
+      {editingChapter && (
+        <EditChapterModal
+          chapter={editingChapter}
+          clubBookId={clubBookId}
+          volumes={volumes}
+          isAdmin={isAdmin}
+          currentUserId={currentUserId}
+          onClose={() => setEditingChapterId(null)}
+        />
+      )}
+
+      {showEditBook && (
+        <EditBookModal book={book} onClose={() => setShowEditBook(false)} />
+      )}
     </div>
+  );
+}
+
+// La tira de arriba de Tu camino — tapa, título y autor del libro
+// principal. Antes no se mostraba nada de esto acá (el libro solo se
+// veía/editaba en Preferencias); para un admin es tocable y abre el
+// panel de "Datos del libro" (ver ChapterAdminPanels.jsx). Para el
+// resto, el mismo bloque pero sin acción — solo para ubicarse.
+function BookInfoStrip({ book, isAdmin, onEdit }) {
+  const content = (
+    <>
+      <div
+        style={{
+          width: 34, height: 48, borderRadius: 4, flexShrink: 0,
+          background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
+        }}
+      />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {book.title}
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {book.author}
+        </div>
+      </div>
+      {isAdmin && (
+        <div
+          style={{
+            width: 26, height: 26, borderRadius: '50%', background: 'var(--surface-card)', border: '1px solid var(--border-default)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          }}
+        >
+          <Icon name="pencil" size={12} color="var(--text-secondary)" />
+        </div>
+      )}
+    </>
+  );
+  const sharedStyle = {
+    display: 'flex', alignItems: 'center', gap: 10, margin: '10px 18px 4px', padding: '10px 12px',
+    background: 'var(--surface-card-alt)', borderRadius: 'var(--radius-md)',
+  };
+  if (!isAdmin) return <div style={sharedStyle}>{content}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label="Editar datos del libro"
+      style={{ ...sharedStyle, border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', width: 'calc(100% - 36px)' }}
+    >
+      {content}
+    </button>
   );
 }
 
