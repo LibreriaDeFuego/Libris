@@ -285,6 +285,7 @@ Inicio muestra una publicación por pantalla: se desliza (o se toca la flecha) p
 - **Foto**: se ve entera en su ancho, desde abajo del encabezado — muchas son portadas de libros y el título va arriba de todo. Detrás va la misma foto desenfocada.
 - **Cita**: conserva el estilo (comilla, franja, centrado, papel) y el color elegidos al publicar, este último en una versión intensa, de pantalla completa (blanco pasa a vino, crema a café…).
 - **Texto**: se achica según su largo; si no cabe, aparece "Ver más". Las publicaciones sin foto van turnando tres dibujos de fondo.
+- **Publicar**: el "+" del encabezado abre la misma ventana que la barra "¿Qué estás leyendo?" del Perfil (`PostComposer` con `trigger`). Al publicar, Inicio sube a lo recién publicado.
 - **Volver**: el desplazamiento es del propio feed, así que al salir por un link se guarda la publicación (`sessionStorage`) y se retoma ahí, una sola vez.
 - Los botones del feed se pintan redefiniendo variables del design system en `.fd-page`; las ventanas (comentarios, edición) se abren fuera de ese árbol y se ven como siempre.
 

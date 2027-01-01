@@ -21,6 +21,11 @@
 .fd-search { height: 44px; padding: 0 17px 0 14px; border-radius: 99px; display: flex; align-items: center; gap: 8px; background: rgba(20, 10, 20, .55); font-size: 15px; font-weight: 600; }
 /* IconButton trae sus estilos en línea. */
 .fd-head button { width: 44px !important; height: 44px !important; border: 0 !important; background: rgba(20, 10, 20, .55) !important; color: inherit !important; }
+.fd-head .fd-add { flex: none; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cream) !important; color: #1B1620 !important; cursor: pointer; }
+@media (max-width: 374px) {
+  .fd-search { width: 44px; padding: 0; justify-content: center; }
+  .fd-search span { display: none; }
+}
 
 /* ---------- Página ---------- */
 .fd-page {

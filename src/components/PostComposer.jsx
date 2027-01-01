@@ -199,7 +199,10 @@ function TextOrPhotoTab({ autoOpenPicker, showAddPhotoLink = true, onDone }) {
 // abre el selector nativo de entrada apenas se monta, la primera no —
 // las dos pueden terminar publicando texto solo, foto sola, o las dos
 // cosas juntas (createPost ya acepta cualquier combinación).
-export function PostComposer({ profile }) {
+//
+// `trigger` (opcional) reemplaza la barra por otro botón que abre la misma
+// ventana: recibe la función que la abre. Lo usa el "+" de Inicio.
+export function PostComposer({ profile, trigger }) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('comment'); // 'comment' (default, sin pestaña propia) | 'quote' | 'photo' | 'voice'
 
@@ -216,20 +219,22 @@ export function PostComposer({ profile }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="Escribir algo sobre lo que estás leyendo"
-        onClick={() => setOpen(true)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-          padding: '8px 10px', borderRadius: 'var(--radius-pill)', cursor: 'pointer',
-          background: 'var(--surface-card)', border: '1px solid var(--border-default)', boxShadow: 'var(--shadow-sm)',
-          textAlign: 'left', fontFamily: 'var(--font-body)',
-        }}
-      >
-        <Avatar name={profile.display_name} src={profile.avatar_url} size={28} />
-        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>¿Qué estás leyendo?</span>
-      </button>
+      {trigger ? trigger(() => setOpen(true)) : (
+        <button
+          type="button"
+          aria-label="Escribir algo sobre lo que estás leyendo"
+          onClick={() => setOpen(true)}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8, width: '100%',
+            padding: '8px 10px', borderRadius: 'var(--radius-pill)', cursor: 'pointer',
+            background: 'var(--surface-card)', border: '1px solid var(--border-default)', boxShadow: 'var(--shadow-sm)',
+            textAlign: 'left', fontFamily: 'var(--font-body)',
+          }}
+        >
+          <Avatar name={profile.display_name} src={profile.avatar_url} size={28} />
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>¿Qué estás leyendo?</span>
+        </button>
+      )}
 
       {open && (
         <Modal title="Compartir" onClose={close}>

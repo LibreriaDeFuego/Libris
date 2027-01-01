@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FeedPage } from '@/components/FeedPage';
 import { TEXT_SCENE_COUNT } from '@/components/FeedBackdrop';
 import { NotificationsButton } from '@/components/NotificationsButton';
+import { PostComposer } from '@/components/PostComposer';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
 import '@/components/feedPages.css';
 
@@ -26,6 +27,19 @@ export function InicioScreen({ activity, myProfileId, notifications, hasUnread }
     const page = [...(scrollRef.current?.children ?? [])].find((el) => el.dataset.key === key);
     if (page) scrollRef.current.scrollTop = page.offsetTop;
   }, []);
+
+  // Al publicar desde el "+", lo nuevo entra arriba de todo: se va hasta
+  // ahí para verlo. Solo con algo propio que recién aparece — ni un
+  // reposteo ni lo que publique otra persona mueven la pantalla.
+  const seenRef = useRef(null);
+  useEffect(() => {
+    const seen = seenRef.current;
+    seenRef.current = new Set(activity.map(keyOf));
+    const first = activity[0];
+    if (seen && first && !seen.has(keyOf(first)) && !first.is_repost && first.profile_id === myProfileId) {
+      scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [activity, myProfileId]);
 
   function rememberPage(e) {
     const el = scrollRef.current;
@@ -52,9 +66,16 @@ export function InicioScreen({ activity, myProfileId, notifications, hasUnread }
         {/* Un link a /descubrir, no un campo de búsqueda. */}
         <Link href="/descubrir" className="fd-search" aria-label="Buscar clubes o personas">
           <Icon name="search" size={18} />
-          Buscar
+          <span>Buscar</span>
         </Link>
         <NotificationsButton notifications={notifications} hasUnread={hasUnread} />
+        <PostComposer
+          trigger={(open) => (
+            <button type="button" className="fd-add" aria-label="Publicar" onClick={open}>
+              <Icon name="plus" size={22} strokeWidth={2.25} />
+            </button>
+          )}
+        />
       </header>
 
       {activity.length === 0 ? (
