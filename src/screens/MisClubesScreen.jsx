@@ -7,6 +7,7 @@ import { IconButton } from '@/design-system/components/core/IconButton.jsx';
 import { AddClubSheet } from '@/components/AddClubSheet';
 import { BannerEditor } from '@/components/BannerEditor';
 import { BannerRow, ClubBanner } from '@/components/ClubBanner';
+import { ClubMenu } from '@/components/ClubMenu';
 import { ClubCarousel } from '@/components/ClubCarousel';
 
 const HINT_KEY = 'libris_aviso_decorar';
@@ -14,6 +15,7 @@ const HINT_KEY = 'libris_aviso_decorar';
 // `canChooseBanner`: sin la migración 077 no hay dónde guardar lo elegido.
 export function MisClubesScreen({ clubs, currentUserId, canChooseBanner }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const router = useRouter();
 
   // Decorar va en la dirección (?decorar=<id>) para que "volver" del teléfono
@@ -21,9 +23,11 @@ export function MisClubesScreen({ clubs, currentUserId, canChooseBanner }) {
   const openedHere = useRef(false);
   const decorating = useSearchParams().get('decorar');
   const canDecorate = (club) => canChooseBanner && club.role === 'admin';
+  const current = clubs[active] ?? clubs[0]; // por si se salió del último
   const editing = clubs.find((club) => club.id === decorating && canDecorate(club));
 
-  // El gesto no se ve: se explica hasta que lo usen o cierren el aviso.
+  // El gesto no se ve: se explica hasta que lo usen, abran el menú (que
+  // ofrece lo mismo: nunca los dos a la vez) o cierren el aviso.
   const neverHeld = useSyncExternalStore(() => () => {}, () => !localStorage.getItem(HINT_KEY), () => false);
   const [hintClosed, setHintClosed] = useState(false);
   const showHint = neverHeld && !hintClosed && clubs.some(canDecorate);
@@ -59,6 +63,7 @@ export function MisClubesScreen({ clubs, currentUserId, canChooseBanner }) {
         <IconButton aria-label="Sumar un club" onClick={() => setSheetOpen(true)}>
           <Icon name="plus" size={20} />
         </IconButton>
+        {clubs.some(canDecorate) && <ClubMenu club={current} onOpen={closeHint} onDecorate={canDecorate(current) ? () => openEditor(current) : undefined} />}
       </header>
 
       <h1 className="cw-title">Mis clubes de lectura</h1>
@@ -69,7 +74,7 @@ export function MisClubesScreen({ clubs, currentUserId, canChooseBanner }) {
           <ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} onHold={canDecorate(clubs[0]) ? () => openEditor(clubs[0]) : undefined} />
         </BannerRow>
       )}
-      {clubs.length > 1 && <ClubCarousel clubs={clubs} currentUserId={currentUserId} canDecorate={canDecorate} onDecorate={openEditor} />}
+      {clubs.length > 1 && <ClubCarousel clubs={clubs} active={active} onActiveChange={setActive} currentUserId={currentUserId} canDecorate={canDecorate} onDecorate={openEditor} />}
 
       <button type="button" className="cw-more" onClick={() => setSheetOpen(true)}>
         ¿No encontraste tu club? <b>Crear uno o unirme con un link</b>

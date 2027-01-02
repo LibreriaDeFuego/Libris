@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { BannerRow, ClubBanner } from '@/components/ClubBanner';
 
@@ -12,10 +12,10 @@ const MAX_DOTS = 8;
 // a otro deslizando hacia los lados (desplazamiento nativo, con imán). Los
 // bordes de los vecinos asoman. Las flechas sirven a quien no desliza, sobre
 // todo con mouse.
-// `canDecorate` dice qué clubes ofrecen cambiar su banderín.
-export function ClubCarousel({ clubs, currentUserId, canDecorate, onDecorate }) {
+// `active` es el que está al centro (lo guarda la pantalla, que también lo usa
+// en su menú) y `canDecorate` dice qué clubes ofrecen cambiar su banderín.
+export function ClubCarousel({ clubs, active, onActiveChange, currentUserId, canDecorate, onDecorate }) {
   const scrollRef = useRef(null);
-  const [active, setActive] = useState(0);
 
   const banners = () => [...scrollRef.current.querySelectorAll('.bn')];
   const leftFor = (banner) => banner.offsetLeft + banner.offsetWidth / 2 - scrollRef.current.clientWidth / 2;
@@ -32,7 +32,7 @@ export function ClubCarousel({ clubs, currentUserId, canDecorate, onDecorate }) 
     const distances = banners().map((banner) => Math.abs(leftFor(banner) - scrollLeft));
     const index = distances.indexOf(Math.min(...distances));
     if (index === active) return;
-    setActive(index);
+    onActiveChange(index);
     sessionStorage.setItem(LAST_KEY, clubs[index].id);
   }
 

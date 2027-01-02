@@ -19,6 +19,15 @@
 .cw-head img { display: block; width: auto; height: 36px; margin-right: auto; }
 /* IconButton trae sus estilos en línea. */
 .cw-head button { width: 44px !important; height: 44px !important; border: 0 !important; background: rgba(255, 248, 236, .2) !important; color: inherit !important; }
+/* Encima de los banderines, que tienen su propio z-index. */
+.cw-menu { position: relative; z-index: 5; }
+.cw-options { position: absolute; top: 52px; right: 0; width: min(290px, calc(100vw - 32px)); padding: 6px; box-sizing: border-box; border-radius: 16px; background: #FFF8EC; box-shadow: 0 10px 28px rgba(0, 0, 0, .5); }
+.cw-head .cw-options button { display: flex; align-items: center; gap: 13px; width: 100% !important; height: auto !important; min-height: 56px; padding: 8px 12px; border-radius: 11px; background: none !important; color: #1B1512 !important; text-align: left; font: 400 15px/1.3 var(--font-body); cursor: pointer; }
+.cw-options button > svg { flex: none; }
+.cw-options span { min-width: 0; overflow-wrap: anywhere; }
+.cw-options b { display: block; font-size: 17px; }
+.cw-options button:disabled { cursor: default; }
+.cw-options button:disabled :is(svg, b) { opacity: .55; }
 .cw-title { margin: 20px 16px 32px; color: #FFF8EC; font: 400 min(35px, 8.9vw)/1.1 var(--font-display); text-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 2px 5px rgba(0, 0, 0, .3); }
 .cw-none { margin: 0 16px; color: #FFF8EC; font-size: 16px; }
 .cw-more { margin: auto 16px 0; padding: 4px 0; border: 0; background: none; color: #FFF8EC; font: 400 15px/1.45 var(--font-body); cursor: pointer; }
