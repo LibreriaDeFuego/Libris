@@ -1,17 +1,7 @@
 /* El Perfil como un ex libris (PerfilScreen.jsx): la etiqueta con la foto,
    el nombre y los números sobre un papel estampado, y debajo los libros y
-   las publicaciones. Los colores se definen también en .app-col para que el
-   fondo siga hasta la barra de abajo, que queda igual para todos. */
-[data-pf="morado"], .app-col:has(.pf[data-pf="morado"]) { --pf-bg: #4A2377; --pf-line: #6A3BA0; --pf-accent: #FF9FB8; --pf-ink: #2C0F4D; }
-[data-pf="azul"], .app-col:has(.pf[data-pf="azul"]) { --pf-bg: #0D4A6B; --pf-line: #1A6A93; --pf-accent: #FFC93F; --pf-ink: #06304A; }
-[data-pf="burdeo"], .app-col:has(.pf[data-pf="burdeo"]) { --pf-bg: #8A1F3D; --pf-line: #B23A58; --pf-accent: #FFC93F; --pf-ink: #4A0A1E; }
-[data-pf="verde"], .app-col:has(.pf[data-pf="verde"]) { --pf-bg: #0F5A4A; --pf-line: #23806A; --pf-accent: #FF9C86; --pf-ink: #08352B; }
-[data-pf="terracota"], .app-col:has(.pf[data-pf="terracota"]) { --pf-bg: #A33A16; --pf-line: #C65C33; --pf-accent: #FFDD9C; --pf-ink: #4A1604; }
-[data-pf="noche"], .app-col:has(.pf[data-pf="noche"]) { --pf-bg: #1C2340; --pf-line: #3C4878; --pf-accent: #9ED8F0; --pf-ink: #11172E; }
-[data-pf="oliva"], .app-col:has(.pf[data-pf="oliva"]) { --pf-bg: #4C5218; --pf-line: #70782F; --pf-accent: #FFCF8A; --pf-ink: #2A2E08; }
-[data-pf="fucsia"], .app-col:has(.pf[data-pf="fucsia"]) { --pf-bg: #8C1C6B; --pf-line: #B2458F; --pf-accent: #A8E6D4; --pf-ink: #470A35; }
-.app-col:has(.pf) { --t-end: var(--pf-bg); }
-
+   las publicaciones. Los
+   colores están en profileColors.css, que también usa Mi biblioteca. */
 .pf { --cream: #FFF8EC; color: var(--cream); background: var(--pf-bg); padding-bottom: 24px; isolation: isolate; /* nada de acá se pinta sobre la barra de abajo */ }
 .pf :is(a, button, label, input):focus-visible { outline: 3px solid var(--pf-accent); outline-offset: 2px; }
 

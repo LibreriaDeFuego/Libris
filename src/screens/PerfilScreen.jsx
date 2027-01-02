@@ -18,6 +18,7 @@ import { ActivityCard } from '@/components/ActivityCard';
 import { FollowButton } from '@/components/FollowButton';
 import { PROFILE_COLORS } from '@/lib/profileColors';
 import { SITE_URL } from '@/lib/siteUrl';
+import '@/components/profileColors.css';
 import '@/components/profilePage.css';
 
 const initialState = { error: null };

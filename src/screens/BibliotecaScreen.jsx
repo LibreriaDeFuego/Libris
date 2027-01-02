@@ -8,8 +8,11 @@ import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { AddPersonalBookForm } from '@/components/AddPersonalBookForm';
 import { EditPersonalBookForm } from '@/components/EditPersonalBookForm';
 import { EditClubBookDatesForm } from '@/components/EditClubBookDatesForm';
+import { Cat, Lamp, Plant } from '@/components/libraryDecor';
 import { deletePersonalBook } from '@/app/actions/library';
-import { formatDateRange } from '@/lib/bookDates';
+import { finishedYear, formatDateRange } from '@/lib/bookDates';
+import '@/components/profileColors.css';
+import '@/components/libraryPage.css';
 
 const FILTERS = [
   { id: 'all', label: 'Todos' },
@@ -17,79 +20,71 @@ const FILTERS = [
   { id: 'personal', label: 'Agregados por mí' },
 ];
 
-// Una portada de la grilla — mismo criterio que la estantería del Perfil
-// (BookCover, PerfilScreen.jsx) para un libro sin portada subida: color
-// sólido + el título encima, porque acá la portada es lo único que hay
-// (el título también se repite abajo, aparte, pero adentro del
-// rectángulo no hay más pista que esa si falta la imagen real). En la
-// propia biblioteca, tocar una portada abre el editor de fechas
-// (migración 047/048) — de título/autor también si es un agregado a
-// mano; si es de un club, solo las fechas (título/autor/portada son del
-// libro del club, no se editan desde acá). Borrar solo existe para lo
-// agregado a mano — una reseña de club se administra desde el club.
-function BookTile({ book, isOwn, onDelete, onEdit }) {
-  const deletable = isOwn && book.source === 'personal';
+// Cada año, su repisa. Con fecha de inicio y sin la de fin, se está leyendo;
+// sin ninguna de las dos no se sabe, y va al final.
+function groupBooks(books) {
+  const groups = new Map();
+  for (const book of books) {
+    const label = finishedYear(book)?.toString() ?? (book.started_at ? 'Leyendo ahora' : 'Sin fecha');
+    groups.set(label, [...(groups.get(label) ?? []), book]);
+  }
+  const rank = (label) => (label === 'Leyendo ahora' ? Infinity : label === 'Sin fecha' ? -Infinity : Number(label));
+  return [...groups].sort(([a], [b]) => (rank(a) < rank(b) ? 1 : -1));
+}
+
+const BOOKS_PER_ROW = 3;
+const toRows = (books) => Array.from({ length: Math.ceil(books.length / BOOKS_PER_ROW) }, (_, i) => books.slice(i * BOOKS_PER_ROW, (i + 1) * BOOKS_PER_ROW));
+
+// En la propia biblioteca, tocar un libro abre el editor de fechas
+// (migración 047/048) — de título/autor también si es un agregado a mano;
+// si es de un club, solo las fechas. Quitar solo existe para lo agregado a
+// mano — una reseña de club se administra desde el club.
+function Book({ book, isOwn, onDelete, onEdit }) {
+  const [coverFailed, setCoverFailed] = useState(false);
   const dateLabel = formatDateRange(book.started_at, book.finished_at);
 
   return (
-    <div
-      onClick={isOwn ? onEdit : undefined}
-      role={isOwn ? 'button' : undefined}
-      tabIndex={isOwn ? 0 : undefined}
-      style={{ display: 'flex', flexDirection: 'column', cursor: isOwn ? 'pointer' : 'default' }}
-    >
-      <div style={{ position: 'relative' }}>
-        <div
-          style={{
-            aspectRatio: '2 / 3', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)',
-            position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: 8,
-            background: book.cover_url ? `center/cover no-repeat url(${book.cover_url})` : 'var(--accent-500)',
-          }}
-        >
-          {!book.cover_url && (
-            <>
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%)' }} />
-              <span style={{ position: 'relative', fontFamily: 'var(--font-display)', fontSize: 12, lineHeight: 1.2, color: '#fff' }}>
-                {book.title}
-              </span>
-            </>
+    <div className="lb-book">
+      {isOwn && <button type="button" className="lb-edit" aria-label={`Editar "${book.title}"`} onClick={onEdit} />}
+      <div className="lb-stand">
+        <div className="lb-cover">
+          {book.cover_url && !coverFailed ? (
+            // eslint-disable-next-line @next/next/no-img-element -- portada subida por la gente, sin un tamaño conocido de antemano.
+            <img src={book.cover_url} alt="" loading="lazy" onError={() => setCoverFailed(true)} />
+          ) : (
+            <div className="lb-nocover" aria-hidden="true"><span>{book.title}</span></div>
+          )}
+          {isOwn && book.source === 'personal' && (
+            <button type="button" className="lb-remove" aria-label={`Quitar "${book.title}" de mi biblioteca`} onClick={onDelete}>
+              <span><Icon name="x" size={14} color="#fff" /></span>
+            </button>
           )}
         </div>
-        {/* stopPropagation para no abrir también el editor al tocar la ×. */}
-        {deletable && (
-          <button
-            type="button"
-            aria-label={`Quitar "${book.title}" de mi biblioteca`}
-            onClick={(e) => { e.stopPropagation(); onDelete(); }}
-            style={{
-              position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: '50%',
-              background: 'rgba(27,27,31,.55)', border: 'none', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            <Icon name="x" size={11} color="#fff" />
-          </button>
-        )}
       </div>
-      <div style={{ fontSize: 'var(--fs-2xs)', fontWeight: 700, color: 'var(--text-primary)', marginTop: 6, lineHeight: 1.25 }}>
-        {book.title}
+      <div className="lb-info">
+        <span className="lb-name">{book.title}</span>
+        {book.author && <span>{book.author}</span>}
+        {dateLabel && <span className="lb-date">{dateLabel}</span>}
       </div>
-      {book.author && (
-        <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 1 }}>{book.author}</div>
-      )}
-      {dateLabel && (
-        <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 1 }}>{dateLabel}</div>
-      )}
+    </div>
+  );
+}
+
+function Shelf({ label, children }) {
+  return (
+    <div className="lb-row">
+      <div className="lb-board">{label && <h2 className="lb-label">{label}</h2>}</div>
+      {children}
     </div>
   );
 }
 
 // "Mi biblioteca" (o la de otra persona, sin el botón de agregar) — se
-// llega tocando la estantería del Perfil o el número "Libros". Junta en
-// una sola grilla los libros de reseña final de un club con los
-// agregados a mano (profile_books_read, migración 046, campo "source"),
-// cada uno con su fecha de empezado/terminado si la tiene (migración
-// 047) — de ahí se pasa al Recuento del año.
+// llega tocando la foto, los libros o el número "Libros" del Perfil. Junta
+// los libros de reseña final de un club con los agregados a mano
+// (profile_books_read, migración 046, campo "source") en un librero con el
+// color del Perfil de su dueño; de ahí se pasa al Recuento del año. Los
+// huecos de la última repisa de cada año se llenan con adornos.
 export function BibliotecaScreen({ profile, isOwn, booksRead }) {
   const router = useRouter();
   const [filter, setFilter] = useState('all');
@@ -107,73 +102,62 @@ export function BibliotecaScreen({ profile, isOwn, booksRead }) {
     });
   }
 
+  const groups = groupBooks(visible);
+  // El gato aparece una sola vez, en la primera repisa con lugar.
+  const catLabel = groups.find(([, books]) => books.length % BOOKS_PER_ROW === 1)?.[0];
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '20px 18px 24px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <IconButton aria-label="Volver" onClick={() => router.back()}>
-          <Icon name="arrow-left" size={18} />
-        </IconButton>
-        <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-md)', color: 'var(--text-primary)' }}>
-            {isOwn ? 'Mi biblioteca' : `Biblioteca de ${profile.display_name}`}
-          </div>
-          <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)' }}>
-            {booksRead.length} {booksRead.length === 1 ? 'libro' : 'libros'}
-          </div>
+    <div className="lb" data-pf={profile.color}>
+      <div className="lb-top">
+        <Lamp />
+        <div className="lb-back">
+          <IconButton aria-label="Volver" onClick={() => router.back()}>
+            <Icon name="arrow-left" size={20} />
+          </IconButton>
         </div>
+        <h1 className={`lb-title${isOwn ? '' : ' is-long'}`}>{isOwn ? 'Mi biblioteca' : `Biblioteca de ${profile.display_name}`}</h1>
+        <p className="lb-count">{booksRead.length} {booksRead.length === 1 ? 'libro' : 'libros'}</p>
+
+        {isOwn && <div className="lb-add"><AddPersonalBookForm /></div>}
+
+        {booksRead.length > 0 && (
+          <>
+            <div className="lb-filters no-scrollbar" role="group" aria-label="Filtrar libros">
+              {FILTERS.map((f) => (
+                <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
+              ))}
+            </div>
+            <Link href={recuentoHref} className="lb-recap">
+              Recuento del año
+              <Icon name="chevron-right" size={18} />
+            </Link>
+          </>
+        )}
       </div>
 
-      {isOwn && <AddPersonalBookForm />}
-
-      {booksRead.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilter(f.id)}
-                style={{
-                  flexShrink: 0, padding: '6px 13px', borderRadius: 'var(--radius-pill)', fontSize: 'var(--fs-2xs)', fontWeight: 700,
-                  border: `1px solid ${filter === f.id ? 'var(--neutral-900)' : 'var(--border-default)'}`,
-                  background: filter === f.id ? 'var(--neutral-900)' : 'var(--surface-card)',
-                  color: filter === f.id ? '#fff' : 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)',
-                }}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-          <Link
-            href={recuentoHref}
-            style={{
-              flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4,
-              fontSize: 'var(--fs-2xs)', fontWeight: 700, color: 'var(--accent-500)', whiteSpace: 'nowrap',
-            }}
-          >
-            Recuento del año
-            <Icon name="chevron-right" size={13} color="var(--accent-500)" />
-          </Link>
+      {groups.length === 0 && (
+        <div className="lb-group">
+          <Shelf><div className="lb-decor" style={{ gridColumn: '1 / -1' }}><Cat /><Plant /></div></Shelf>
+          <p className="lb-empty">{isOwn ? 'Todavía no tienes libros acá.' : 'Todavía no tiene libros acá.'}</p>
         </div>
       )}
-
-      {visible.length === 0 ? (
-        <div style={{ color: 'var(--text-tertiary)', fontSize: 'var(--fs-sm)', padding: '24px 0', textAlign: 'center' }}>
-          {isOwn ? 'Todavía no tienes libros acá.' : 'Todavía no tiene libros acá.'}
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px 12px' }}>
-          {visible.map((book) => (
-            <BookTile
-              key={book.book_id}
-              book={book}
-              isOwn={isOwn}
-              onDelete={() => handleDelete(book)}
-              onEdit={() => setEditingBook(book)}
-            />
+      {groups.map(([label, books]) => (
+        <section key={label} className="lb-group">
+          {toRows(books).map((row, i) => (
+            <Shelf key={row[0].book_id} label={i === 0 && label}>
+              {row.map((book) => (
+                <Book key={book.book_id} book={book} isOwn={isOwn} onDelete={() => handleDelete(book)} onEdit={() => setEditingBook(book)} />
+              ))}
+              {row.length < BOOKS_PER_ROW && (
+                <div className="lb-decor" style={{ gridColumn: `${row.length + 1} / -1` }}>
+                  {row.length === 1 && label === catLabel && <Cat />}
+                  <Plant />
+                </div>
+              )}
+            </Shelf>
           ))}
-        </div>
-      )}
+        </section>
+      ))}
 
       {editingBook && editingBook.source === 'personal' && (
         <EditPersonalBookForm book={editingBook} onClose={() => setEditingBook(null)} />

@@ -1,0 +1,46 @@
+/* Mi biblioteca como un librero (BibliotecaScreen.jsx), con el color del
+   Perfil de su dueño (profileColors.css). Tres piezas que se pueden cambiar
+   por separado: la pared (.lb), la repisa (.lb-board) y los adornos
+   (libraryDecor.jsx). */
+.lb { --cream: #FFF8EC; position: relative; isolation: isolate; container-type: inline-size; padding-bottom: 20px; background: var(--pf-bg); color: var(--cream); }
+.lb :is(a, button):focus-visible { outline: 3px solid var(--pf-accent); outline-offset: 2px; }
+
+/* ---------- Encabezado ---------- */
+.lb-top { position: relative; padding: 11px 16px 0; }
+.lb-lamp { position: absolute; top: 0; right: 6px; width: min(92px, 23.5cqw); }
+/* IconButton y Button traen sus estilos en línea. */
+.lb-back > button { width: 44px !important; height: 44px !important; border: 0 !important; background: rgba(0, 0, 0, .3) !important; color: inherit !important; }
+.lb-title { width: calc(100% - min(92px, 23.5cqw)); margin: 20px 0 0; font: 400 min(46px, calc((76.5cqw - 32px) / 5.75))/1 var(--font-display); overflow-wrap: anywhere; }
+.lb-title.is-long { font-size: min(34px, 8.8cqw); line-height: 1.05; }
+.lb-count { margin: 8px 0 16px; font-size: 16px; line-height: 1.3; }
+.lb-add > button { width: 100%; min-height: 50px; margin-bottom: 10px; border: 0 !important; border-radius: 8px !important; background: var(--pf-accent) !important; color: var(--pf-ink) !important; font-size: 17px !important; font-weight: 700 !important; }
+.lb-filters { display: flex; gap: 7px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; }
+.lb-filters button { flex: 1 0 auto; min-height: 44px; padding: 0 11px; border: 1.5px solid var(--cream); border-radius: 99px; background: none; color: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.lb-filters button[aria-pressed="true"] { background: var(--cream); color: var(--pf-ink); }
+.lb-recap { min-height: 44px; margin-top: 4px; display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 700; }
+
+/* ---------- Repisas: --col es el ancho de un libro, --tall su alto máximo ---------- */
+.lb-group { --col: calc((100cqw - 72px) / 3); --tall: calc(var(--col) * 1.6); margin-top: 24px; }
+.lb-row { position: relative; margin: 0 8px; padding: 0 12px 22px; display: grid; grid-template-columns: repeat(3, var(--col)); column-gap: 16px; }
+.lb-board { position: absolute; top: var(--tall); left: 0; right: 0; height: 17px; border-radius: 2px; background: linear-gradient(transparent 12px, rgba(0, 0, 0, .2) 12px), var(--pf-accent); box-shadow: 0 10px 14px rgba(0, 0, 0, .28); }
+.lb-label { position: absolute; z-index: 2; left: 12px; top: -7px; margin: 0; padding: 5px 12px 6px; border-radius: 3px; background: var(--cream); color: var(--pf-ink); font: 400 20px/1 var(--font-display); white-space: nowrap; box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.lb-book { position: relative; min-width: 0; }
+/* El botón de editar cubre el libro entero; la × va por encima. */
+.lb-edit { position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.lb-stand { height: var(--tall); display: flex; align-items: flex-end; }
+.lb-cover { position: relative; width: 100%; }
+.lb-cover > img, .lb-nocover { display: block; width: 100%; max-height: var(--tall); object-fit: cover; border-radius: 2px; box-shadow: 6px 0 10px rgba(0, 0, 0, .28); }
+/* Sin portada: el título sobre el color del perfil. */
+.lb-nocover { height: calc(var(--col) * 1.5); padding: 10px 6px 0 14px; background: linear-gradient(90deg, rgba(0, 0, 0, .25) 6px, transparent 6px), var(--pf-line); }
+.lb-nocover span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font: 400 calc(var(--col) * .145)/1.14 var(--font-display); overflow-wrap: anywhere; hyphens: auto; }
+.lb-info { padding-top: 40px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.lb-info > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; }
+.lb-info > .lb-name { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.2; -webkit-line-clamp: 3; }
+.lb-info > .lb-date { color: var(--pf-accent); }
+.lb-remove { position: absolute; z-index: 2; top: -20px; right: -20px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.lb-remove span { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(20, 14, 20, .82); }
+.lb-decor { height: var(--tall); display: flex; align-items: flex-end; justify-content: flex-end; gap: 8%; pointer-events: none; }
+.lb-decor svg { flex: none; }
+.lb-cat { width: calc(var(--col) * .96); }
+.lb-plant { width: calc(var(--col) * .84); }
+.lb-empty { margin: 0; padding: 40px 20px 20px; font-size: 16px; line-height: 1.4; text-align: center; }

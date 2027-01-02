@@ -1,5 +1,5 @@
 // Las ocho combinaciones del Perfil. Los colores de cada una viven en
-// profilePage.css, bajo [data-pf="…"]; acá, el orden y los nombres.
+// profileColors.css, bajo [data-pf="…"]; acá, el orden y los nombres.
 export const PROFILE_COLORS = [
   { id: 'morado', name: 'Morado' },
   { id: 'azul', name: 'Azul' },

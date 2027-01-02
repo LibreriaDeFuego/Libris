@@ -50,10 +50,11 @@ export async function getProfileData(supabase, viewerId, targetProfileId) {
 export async function getLibraryData(supabase, viewerId, targetProfileId) {
   const isOwn = targetProfileId === viewerId;
 
-  const [{ data: profile }, { data: booksRead }] = await Promise.all([
+  const [{ data: profile }, { data: booksRead }, color] = await Promise.all([
     supabase.from('profiles').select('id, display_name').eq('id', targetProfileId).maybeSingle(),
     supabase.rpc('profile_books_read', { target_profile_id: targetProfileId, limit_count: 200 }),
+    getProfileColor(supabase, targetProfileId),
   ]);
 
-  return { profile, isOwn, booksRead: booksRead ?? [] };
+  return { profile: profile && { ...profile, color: color.color }, isOwn, booksRead: booksRead ?? [] };
 }

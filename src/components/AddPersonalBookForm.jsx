@@ -92,7 +92,7 @@ export function AddPersonalBookForm() {
           fontSize: 'var(--fs-sm)', fontWeight: 600,
         }}
       >
-        <Icon name="plus" size={16} color="#fff" />
+        <Icon name="plus" size={16} color="currentColor" />
         Agregar un libro
       </button>
 
