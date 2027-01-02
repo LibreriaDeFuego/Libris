@@ -6,16 +6,7 @@ import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { IconButton } from '@/design-system/components/core/IconButton.jsx';
 import { AddClubSheet } from '@/components/AddClubSheet';
 import { BannerRow, ClubBanner } from '@/components/ClubBanner';
-
-// Un club solo, en grande; si son más, de a dos por palo, y el que queda
-// sin pareja a lo ancho. El orden es siempre el de ingreso (getMyClubs).
-function inRows(clubs) {
-  if (clubs.length === 1) return [{ size: 'big', clubs }];
-  return Array.from({ length: Math.ceil(clubs.length / 2) }, (_, i) => {
-    const pair = clubs.slice(i * 2, i * 2 + 2);
-    return { size: pair.length === 2 ? 'narrow' : 'wide', clubs: pair };
-  });
-}
+import { ClubCarousel } from '@/components/ClubCarousel';
 
 export function MisClubesScreen({ clubs, currentUserId }) {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -39,11 +30,8 @@ export function MisClubesScreen({ clubs, currentUserId }) {
       <h1 className="cw-title">Mis clubes de lectura</h1>
 
       {clubs.length === 0 && <p className="cw-none">Todavía no estás en ningún club.</p>}
-      {inRows(clubs).map((row) => (
-        <BannerRow key={row.clubs[0].id}>
-          {row.clubs.map((club) => <ClubBanner key={club.id} club={club} size={row.size} currentUserId={currentUserId} />)}
-        </BannerRow>
-      ))}
+      {clubs.length === 1 && <BannerRow><ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} /></BannerRow>}
+      {clubs.length > 1 && <ClubCarousel clubs={clubs} currentUserId={currentUserId} />}
 
       <button type="button" className="cw-more" onClick={() => setSheetOpen(true)}>
         ¿No encontraste tu club? <b>Crear uno o unirme con un link</b>

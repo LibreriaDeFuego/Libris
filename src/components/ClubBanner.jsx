@@ -133,13 +133,13 @@ export function MiniBanner({ model, color }) {
   );
 }
 
-// El palo del que cuelgan uno o dos banderines.
+// El palo del que cuelgan los banderines.
 export function BannerRow({ children }) {
   return <div className="bn-row"><span className="bn-pole" aria-hidden="true" />{children}</div>;
 }
 
-// Un club de "Mis clubes de lectura". `size`: 'big' (el único club), 'narrow'
-// (dos en el mismo palo) o 'wide' (el que queda solo en su fila). Todo el
+// Un club de "Mis clubes de lectura". `size`: 'big' (la lista) o
+// 'wide' (a lo ancho, arriba de Preferencias). Todo el
 // banderín lleva al club —el link del nombre se estira por encima— menos los
 // integrantes y la reunión, que abren su ventana.
 export function ClubBanner({ club, size, currentUserId }) {
@@ -155,9 +155,9 @@ export function ClubBanner({ club, size, currentUserId }) {
         className={`bn is-${size}${book ? '' : ' is-empty'}${club.meeting_at ? ' has-date' : ''}`}
         data-pf={banner.color}
         data-model={banner.model}
-        style={hemStyle(banner.model, size === 'narrow')}
+        style={hemStyle(banner.model, false)}
       >
-        <Cloth model={banner.model} narrow={size === 'narrow'} />
+        <Cloth model={banner.model} />
         <div className="bn-in">
           <h2 className="bn-name"><Link href={`/club/${club.id}`}><span>{club.name}</span></Link>{banner.model === 'bordado' && <span className="bn-band" />}</h2>
 

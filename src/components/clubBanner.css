@@ -47,7 +47,7 @@
 .bn { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; color: #FFF8EC; filter: drop-shadow(3px 14px 12px rgba(0, 0, 0, .5)); }
 .bn > * { --u: min(1.2px, calc(100cqw / 358)); --r: calc(46 * var(--u)); }
 .bn.is-wide > * { --r: calc(37 * var(--u)); }
-.bn:is(.is-narrow, .is-mini) > * { --u: min(1.2px, calc(100cqw / 173)); --r: calc(37 * var(--u)); }
+.bn.is-mini > * { --u: min(1.2px, calc(100cqw / 173)); --r: calc(37 * var(--u)); }
 
 .bn-cloth { position: absolute; inset: 0; z-index: -1; }
 .bn-fabric {
@@ -142,21 +142,19 @@
 /* Sin libro no hay medalla: el recuadro queda sobre el remate. */
 .bn.is-empty .bn-in { margin-bottom: calc(var(--hem) + 16 * var(--u)); }
 
-/* ---------- Dos en un palo ---------- */
-.bn.is-narrow .bn-in { padding: 0 calc(16 * var(--u)); }
-.bn.is-narrow .bn-name { min-height: 2.2em; padding: calc(20 * var(--u)) 0 calc(12 * var(--u)); font-size: calc(23 * var(--u)); }
-.bn.is-narrow .bn-name a > span { hyphens: auto; hyphenate-limit-chars: 13 4 4; }
-.bn.is-narrow .bn-cover { width: calc(90 * var(--u)); height: calc(133 * var(--u)); }
-.bn.is-narrow.has-date .bn-book { justify-self: start; }
-.bn.is-narrow .bn-date { width: calc(50 * var(--u)); margin: calc(20 * var(--u)) calc(-6 * var(--u)) 0 0; }
-.bn.is-narrow .bn-date span { height: calc(36 * var(--u)); gap: 2px; font-size: calc(22 * var(--u)); }
-.bn.is-narrow .bn-text { margin-top: calc(13 * var(--u)); font-size: max(13px, calc(14 * var(--u))); }
-.bn.is-narrow .bn-text b { font-size: max(14px, calc(16 * var(--u))); }
-.bn.is-narrow .lb-nocover span { font-size: calc(12.5 * var(--u)); }
-.bn.is-narrow .bn-stack { --f: calc(34 * var(--u)); }
-.bn.is-narrow .bn-book p { width: 100%; }
-.bn.is-narrow.is-empty.has-date .bn-book p { align-items: flex-end; min-height: calc(170 * var(--u)); }
-.bn.is-narrow.is-empty .bn-book { width: 100%; }
+/* ---------- Varios clubes, de a uno (ClubCarousel.jsx) ---------- */
+/* El margen negativo deja lugar arriba para el palo, que si no se corta. */
+.cc { container-type: inline-size; flex: none; margin-top: -24px; padding-top: 24px; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.cc .bn-row { width: max-content; gap: 16px; margin: 0; padding-bottom: 42px; }
+/* El ancho deja asomar a los vecinos. */
+.cc .bn { flex: none; width: calc(100cqw - 78px); scroll-snap-align: center; }
+.cc .bn-people { min-height: 44px; }
+.cc-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 16px 14px; color: #FFF8EC; font: 700 16px/1 var(--font-body); }
+.cc-nav button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 248, 236, .2); color: inherit; cursor: pointer; }
+.cc-nav button:disabled { opacity: .35; cursor: default; }
+.cc-dots { display: flex; gap: 8px; }
+.cc-dots i { width: 9px; height: 9px; border-radius: 9px; background: currentColor; opacity: .45; transition: width .18s; }
+.cc-dots .is-on { width: 26px; opacity: 1; }
 
 /* ---------- A lo ancho ---------- */
 .bn.is-wide .bn-in { grid-template: 'book name' auto 'book text' auto 'book people' 1fr / auto minmax(0, 1fr); justify-items: start; column-gap: calc(22 * var(--u)); padding: calc(24 * var(--u)) calc(20 * var(--u)) 0 calc(24 * var(--u)); text-align: left; }
@@ -177,8 +175,6 @@
 /* Los rombos, debajo de la franja. */
 .bn-band { display: block; height: calc(18 * max(.72px, var(--u))); border: solid var(--pf-accent); border-width: 2px 0; background: var(--folds), var(--pf-ink); box-sizing: border-box; }
 .bn-band::before { content: ''; display: block; height: 100%; background: var(--pf-accent); --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l7 7-7 7-7-7z'/%3E%3C/svg%3E") 50% 0 / auto 100% repeat-x; -webkit-mask: var(--mask); mask: var(--mask); }
-.bn.is-narrow[data-model="bordado"] .bn-name { margin: 0 calc(-16 * var(--u)) calc(12 * var(--u)); }
-.bn.is-narrow[data-model="bordado"] .bn-name a { min-height: calc(66 * var(--u)); }
 .bn.is-wide[data-model="bordado"] .bn-in { grid-template: 'name name' auto 'book text' auto 'book people' 1fr / auto minmax(0, 1fr); padding-top: 0; }
 .bn.is-wide[data-model="bordado"] .bn-name { margin: 0 calc(-20 * var(--u)) calc(18 * var(--u)) calc(-24 * var(--u)); padding: 0; }
 .bn.is-wide[data-model="bordado"] .bn-name a { min-height: calc(52 * var(--u)); font-size: calc(28 * var(--u)); }
