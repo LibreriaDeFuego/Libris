@@ -18,7 +18,7 @@ function JoinForm() {
   return (
     <form className="nc-form" action={action}>
       <BannerRow>
-        <div className="bn is-big" data-pf="verde" data-model="clasico" style={hemStyle('clasico', false)}>
+        <div className="bn is-big" data-pf="verde" data-model="clasico" style={hemStyle('clasico')}>
           <Cloth model="clasico" />
           <div className="nc-in nc-join">
             <label htmlFor="nc-link">Link de invitación</label>

@@ -1,16 +1,37 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useRef, useState } from 'react';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { IconButton } from '@/design-system/components/core/IconButton.jsx';
 import { AddClubSheet } from '@/components/AddClubSheet';
-import { BannerRow, ClubBanner } from '@/components/ClubBanner';
+import { BannerEditor } from '@/components/BannerEditor';
+import { BannerRow, ClubBanner, DecorateButton } from '@/components/ClubBanner';
 import { ClubCarousel } from '@/components/ClubCarousel';
 
-export function MisClubesScreen({ clubs, currentUserId }) {
+// `canChooseBanner`: sin la migración 077 no hay dónde guardar lo elegido.
+export function MisClubesScreen({ clubs, currentUserId, canChooseBanner }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const router = useRouter();
+
+  // Decorar va en la dirección (?decorar=<id>) para que "volver" del teléfono
+  // regrese a la lista en vez de salir de ella.
+  const openedHere = useRef(false);
+  const decorating = useSearchParams().get('decorar');
+  const canDecorate = (club) => canChooseBanner && club.role === 'admin';
+  const editing = clubs.find((club) => club.id === decorating && canDecorate(club));
+
+  function openEditor(club) {
+    openedHere.current = true;
+    window.history.pushState(null, '', `?decorar=${club.id}`);
+  }
+
+  function closeEditor() {
+    if (openedHere.current) router.back();
+    else window.history.replaceState(null, '', '/');
+  }
+
+  if (editing) return <BannerEditor key={editing.id} club={editing} currentUserId={currentUserId} onClose={closeEditor} />;
 
   return (
     <div className="cw">
@@ -30,8 +51,13 @@ export function MisClubesScreen({ clubs, currentUserId }) {
       <h1 className="cw-title">Mis clubes de lectura</h1>
 
       {clubs.length === 0 && <p className="cw-none">Todavía no estás en ningún club.</p>}
-      {clubs.length === 1 && <BannerRow><ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} /></BannerRow>}
-      {clubs.length > 1 && <ClubCarousel clubs={clubs} currentUserId={currentUserId} />}
+      {clubs.length === 1 && (
+        <>
+          <BannerRow><ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} /></BannerRow>
+          {canDecorate(clubs[0]) && <DecorateButton onClick={() => openEditor(clubs[0])} />}
+        </>
+      )}
+      {clubs.length > 1 && <ClubCarousel clubs={clubs} currentUserId={currentUserId} canDecorate={canDecorate} onDecorate={openEditor} />}
 
       <button type="button" className="cw-more" onClick={() => setSheetOpen(true)}>
         ¿No encontraste tu club? <b>Crear uno o unirme con un link</b>

@@ -26,7 +26,7 @@ export default async function Page({ params, searchParams }) {
   // desde qué libro se abriera Preferencias — el ícono de Preferencias en
   // "Tu camino" de un libro en paralelo terminaba mostrando los datos de
   // otro libro.
-  const [{ data: members }, clubBook, { data: pendingRequests }, { banners, canChoose }] = await Promise.all([
+  const [{ data: members }, clubBook, { data: pendingRequests }, { banners }] = await Promise.all([
     supabase
       .from('club_members')
       .select('profile_id, role, joined_at, profiles(display_name, avatar_url)')
@@ -62,7 +62,6 @@ export default async function Page({ params, searchParams }) {
       currentUserId={user.id}
       roster={members ?? []}
       pendingRequests={pendingRequests ?? []}
-      canChooseBanner={canChoose}
     />
   );
 }

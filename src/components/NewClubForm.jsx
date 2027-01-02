@@ -5,24 +5,8 @@ import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { BannerRow, Cloth, hemStyle } from '@/components/ClubBanner';
 import { ChapterCount, CoverPicker, Field, chapterCount, useCover } from '@/components/BannerFields';
 import { VISIBILITY_OPTIONS } from '@/components/VisibilityOption';
-import { useBannerSwipe } from '@/components/useBannerSwipe';
+import { useBannerChoice } from '@/components/useBannerChoice';
 import { createClub } from '@/app/actions/clubs';
-import { BANNER_MODELS } from '@/lib/clubBanners';
-import { PROFILE_COLORS } from '@/lib/profileColors';
-
-const after = (list, id, step) => list[(list.findIndex((item) => item.id === id) + step + list.length) % list.length].id;
-const nameOf = (list, id) => list.find((item) => item.id === id).name;
-
-function Chooser({ label, value, icons, onStep, children }) {
-  return (
-    <div className="nc-chooser" role="group" aria-label={`${label} del banderín`}>
-      <button type="button" onClick={() => onStep(-1)} aria-label={`${label} anterior`}><Icon name={icons[0]} size={20} /></button>
-      <span aria-live="polite"><small>{label}</small>{value}</span>
-      <button type="button" onClick={() => onStep(1)} aria-label={`${label} siguiente`}><Icon name={icons[1]} size={20} /></button>
-      {children}
-    </div>
-  );
-}
 
 // "Crear club": el formulario es el banderín mismo. Se desliza a los lados
 // para cambiar el modelo y, desde la mitad de arriba, hacia arriba o abajo
@@ -34,13 +18,8 @@ export function NewClubForm() {
   const [author, setAuthor] = useState('');
   const [chapters, setChapters] = useState('12');
   const [visibility, setVisibility] = useState('publico');
-  const [model, setModel] = useState(BANNER_MODELS[0].id);
-  const [color, setColor] = useState('verde');
+  const { model, color, swipe, dots, choosers } = useBannerChoice({ model: 'clasico', color: 'verde' });
   const cover = useCover();
-
-  const stepModel = (step) => setModel((current) => after(BANNER_MODELS, current, step));
-  const stepColor = (step) => setColor((current) => after(PROFILE_COLORS, current, step));
-  const swipe = useBannerSwipe({ onSwipeX: stepModel, onSwipeY: stepColor });
 
   // Con onSubmit y no con `action`: React vacía el formulario al terminar, y
   // si algo falla no hay que escribir todo de nuevo.
@@ -57,7 +36,7 @@ export function NewClubForm() {
   return (
     <form className="nc-form" onSubmit={submit}>
       <BannerRow>
-        <div className="bn is-big nc-banner" data-pf={color} data-model={model} style={hemStyle(model, false)} {...swipe}>
+        <div className="bn is-big nc-banner" data-pf={color} data-model={model} style={hemStyle(model)} {...swipe}>
           <Cloth model={model} />
           <div className="nc-in">
             <div data-swipe-y>
@@ -72,7 +51,7 @@ export function NewClubForm() {
                   <Field label="Autor" value={author} onChange={setAuthor} placeholder="Julio Cortázar" />
                 </div>
               </div>
-              <span className="nc-dots" aria-hidden="true">{PROFILE_COLORS.map((c) => <i key={c.id} className={c.id === color ? 'is-on' : undefined} />)}</span>
+              {dots}
             </div>
 
             <ChapterCount value={chapters} onChange={setChapters} />
@@ -94,11 +73,7 @@ export function NewClubForm() {
         </div>
       </BannerRow>
 
-      <p className="nc-hint">Desliza el banderín: a los lados cambia el modelo; arriba o abajo, el color.</p>
-      <div className="nc-choosers">
-        <Chooser label="Modelo" value={nameOf(BANNER_MODELS, model)} icons={['chevron-left', 'chevron-right']} onStep={stepModel} />
-        <Chooser label="Color" value={nameOf(PROFILE_COLORS, color)} icons={['chevron-up', 'chevron-down']} onStep={stepColor} />
-      </div>
+      {choosers}
 
       {state?.error && <p className="nc-error" role="alert">{state.error}</p>}
       <button type="submit" className="nc-submit" disabled={pending}>{pending ? 'Creando…' : 'Crear club'}</button>

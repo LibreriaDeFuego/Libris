@@ -1,0 +1,59 @@
+'use client';
+
+import { useEffect, useState, useTransition } from 'react';
+import { Icon } from '@/design-system/components/core/Icon.jsx';
+import { BannerRow, ClubBanner } from '@/components/ClubBanner';
+import { useBannerChoice } from '@/components/useBannerChoice';
+import { saveClubBanner } from '@/app/actions/clubs';
+import '@/components/newClub.css';
+
+// "Decorar", desde "Mis clubes de lectura": quien administra cambia el modelo
+// y el color de su banderín (migración 077) con los gestos de "Crear club".
+// Nada se guarda hasta tocar el botón; `onClose` vuelve a la lista.
+export function BannerEditor({ club, currentUserId, onClose }) {
+  const { model, color, swipe, dots, choosers } = useBannerChoice(club.banner);
+  const [error, setError] = useState(null);
+  const [saved, setSaved] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  // Cerrar recién cuando la lista ya trae lo guardado: si no, el banderín
+  // anterior alcanza a verse un momento.
+  useEffect(() => {
+    if (saved && !pending) onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez
+  }, [saved, pending]);
+
+  function save() {
+    setError(null);
+    startTransition(async () => {
+      const result = await saveClubBanner({ clubId: club.id, model, color });
+      if (result?.error) setError(result.error);
+      else setSaved(true);
+    });
+  }
+
+  return (
+    <div className="nc be">
+      <header className="nc-head">
+        <button type="button" aria-label="Volver sin guardar" onClick={onClose}><Icon name="arrow-left" size={20} /></button>
+        <div>
+          <h1>Decorar el banderín</h1>
+          <p>Lo verán todos los integrantes.</p>
+        </div>
+      </header>
+
+      <div className="nc-form">
+        <BannerRow>
+          <div className="nc-banner be-banner" {...swipe}>
+            <div inert><ClubBanner club={{ ...club, banner: { model, color } }} size="big" currentUserId={currentUserId} /></div>
+            <div className="be-touch" data-swipe-y>{dots}</div>
+          </div>
+        </BannerRow>
+
+        {choosers}
+        {error && <p className="nc-error" role="alert">{error}</p>}
+        <button type="button" className="nc-submit" onClick={save} disabled={pending || saved}>{pending || saved ? 'Guardando…' : 'Guardar banderín'}</button>
+      </div>
+    </div>
+  );
+}

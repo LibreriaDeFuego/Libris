@@ -1,5 +1,6 @@
-/* "Crear club" y "Unirme a un club" (OnboardingScreen.jsx), y "Empezar un
-   libro nuevo" (NewBookScreen.jsx): el formulario va escrito sobre la tela del
+/* "Crear club" y "Unirme a un club" (OnboardingScreen.jsx), "Empezar un
+   libro nuevo" (NewBookScreen.jsx) y "Decorar" (BannerEditor.jsx): lo que se
+   pide va escrito sobre la tela del
    banderín (clubBanner.css). */
 .app-col:has(.nc) { --t-end: #1C1727; }
 .app-col:has(.nc) > main { display: flex; flex-direction: column; }
@@ -107,6 +108,16 @@
 .nc-thumb img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; }
 /* El título ya va al lado. */
 .nc-thumb .lb-nocover { width: 100%; height: 100%; font-size: 0; }
+
+/* ---------- Decorar el banderín (BannerEditor.jsx) ---------- */
+/* Más angosto que en la lista, para que los botones se vean sin bajar. */
+.be .bn-row { justify-content: center; margin: 34px 0 42px; }
+.be-banner { position: relative; width: min(100%, 270px); }
+.be-touch { position: absolute; z-index: 2; inset: 0 0 45%; }
+.be .nc-dots { right: -22px; }
+/* Lo que .nc les cambia a los botones y a la letra chica del banderín. */
+.be .bn-date { color: #23170F; }
+.be .bn-face small { font: 700 max(11px, calc(var(--r) * .32))/1.1 var(--font-body); }
 
 /* ---------- Abajo ---------- */
 .nc-hint { padding: 0 20px; text-align: center; font-size: 15px; text-wrap: balance; }

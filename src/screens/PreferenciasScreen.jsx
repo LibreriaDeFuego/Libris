@@ -10,15 +10,12 @@ import { Avatar } from '@/design-system/components/core/Avatar.jsx';
 import { VISIBILITY_OPTIONS } from '@/components/VisibilityOption';
 import { PlaceAutocompleteInput } from '@/components/PlaceAutocompleteInput';
 import { BannerRow, ClubBanner, MONTHS } from '@/components/ClubBanner';
-import { BANNER_MODELS } from '@/lib/clubBanners';
-import { PROFILE_COLORS } from '@/lib/profileColors';
 import { googleMapsUrl } from '@/lib/meetingFormat';
 import '@/components/preferenciasPage.css';
 
 const ADMIN_LIMIT = 3;
 const JOIN_MODE_TO_VISIBILITY = { open: 'publico', request: 'solicitud', invite: 'privado' };
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const nameOf = (list, id) => list.find((item) => item.id === id).name;
 
 function toFormData(values) {
   const formData = new FormData();
@@ -241,7 +238,7 @@ function findProblem({ clubName, meetingAt, meetingMode, meetingLink, meetingPla
   return isUrl(meetingLink.trim()) ? null : ['reunion', 'Pega el link completo, con https:// al comienzo.'];
 }
 
-export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, roster, pendingRequests = [], canChooseBanner }) {
+export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, roster, pendingRequests = [] }) {
   const router = useRouter();
   const { book, banner } = club;
   const [saved, setSaved] = useState(() => savedValues(club));
@@ -393,23 +390,10 @@ export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, r
             <Setting id="nombre" open={open} onToggle={toggle} label="Nombre" value={values.clubName.trim() || 'Sin nombre'}>
               <input type="text" aria-label="Nombre del club" value={values.clubName} onChange={(e) => change('clubName', e.target.value)} />
             </Setting>
-
-            {/* Sin la migración 077 no hay dónde guardarlo. */}
-            {canChooseBanner && (
-              <div className="cp-setting">
-                <Link href={`/club/${club.id}/preferencias/banderin`} className="cp-line">
-                  <span>
-                    <small>Banderín</small>
-                    <b>{nameOf(BANNER_MODELS, banner.model)}, {nameOf(PROFILE_COLORS, banner.color).toLowerCase()}</b>
-                  </span>
-                  <Icon name="chevron-right" size={24} />
-                </Link>
-              </div>
-            )}
           </form>
         ) : (
           <p className="cp-readonly">
-            Solo los administradores de <b>{club.name}</b> pueden cambiar el nombre, el banderín, la visibilidad, la reunión, el libro y los capítulos.
+            Solo los administradores de <b>{club.name}</b> pueden cambiar el nombre, la visibilidad, la reunión, el libro y los capítulos.
           </p>
         )}
 

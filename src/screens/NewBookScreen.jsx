@@ -12,7 +12,7 @@ import '@/components/clubBanner.css';
 import '@/components/newClub.css';
 
 // "Empezar un libro nuevo": los datos se escriben sobre el banderín del club,
-// con el modelo y el color que ya tiene (se cambian en Preferencias, no acá).
+// con el modelo y el color que ya tiene (se cambian con "Decorar" en Mis clubes, no acá).
 // El libro nuevo pasa a ser el principal; el de antes sigue abierto en "Otros
 // libros del club". Al terminar, la Server Action lleva a Tu camino.
 export function NewBookScreen({ club, currentBook }) {
@@ -44,7 +44,7 @@ export function NewBookScreen({ club, currentBook }) {
 
       <form className="nc-form" onSubmit={submit}>
         <BannerRow>
-          <div className="bn is-big" data-pf={color} data-model={model} style={hemStyle(model, false)}>
+          <div className="bn is-big" data-pf={color} data-model={model} style={hemStyle(model)}>
             <Cloth model={model} />
             <div className="nc-in is-book">
               <h2 className="bn-name"><span>{club.name}</span>{model === 'bordado' && <span className="bn-band" />}</h2>
