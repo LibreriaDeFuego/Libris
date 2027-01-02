@@ -71,15 +71,20 @@ export function MisClubesScreen({ clubs, currentUserId, canChooseBanner, canChoo
 
       {clubs.length === 0 && <p className="cw-none">Todavía no estás en ningún club.</p>}
       {clubs.length === 1 && (
-        <BannerRow>
-          <ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} onHold={canDecorate(clubs[0]) ? () => openEditor(clubs[0]) : undefined} />
-        </BannerRow>
+        <div className="cc is-one">
+          <BannerRow>
+            <ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} onHold={canDecorate(clubs[0]) ? () => openEditor(clubs[0]) : undefined} />
+          </BannerRow>
+        </div>
       )}
       {clubs.length > 1 && <ClubCarousel clubs={clubs} active={active} onActiveChange={setActive} currentUserId={currentUserId} canDecorate={canDecorate} onDecorate={openEditor} />}
 
-      <button type="button" className="cw-more" onClick={() => setSheetOpen(true)}>
-        ¿No encontraste tu club? <b>Crear uno o unirme con un link</b>
-      </button>
+      {/* Con clubes, lo mismo está en el "+": acá no cabría sin bajar. */}
+      {clubs.length === 0 && (
+        <button type="button" className="cw-more" onClick={() => setSheetOpen(true)}>
+          ¿No encontraste tu club? <b>Crear uno o unirme con un link</b>
+        </button>
+      )}
 
       {showHint && (
         <div className="cw-hint" role="status">

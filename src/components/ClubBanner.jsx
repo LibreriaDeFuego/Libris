@@ -60,10 +60,10 @@ function Tassel({ x, y, k }) {
 }
 
 // Lo que la hoja de estilos necesita saber del modelo, en cqw para que se
-// mida contra el propio banderín.
+// mida contra el propio banderín (--drop-part, la misma medida sin unidad).
 export function hemStyle(model) {
   const { h, drop } = hem(model);
-  return { '--hem': `${n((h / w) * 100)}cqw`, '--drop': `${n((drop / w) * 100)}cqw` };
+  return { '--hem': `${n((h / w) * 100)}cqw`, '--drop': `${n((drop / w) * 100)}cqw`, '--drop-part': n(drop / w) };
 }
 
 // La tela: el color, los pliegues, la trama y los cordones (clubBanner.css),
@@ -174,7 +174,7 @@ export function ClubBanner({ club, size, currentUserId, onHold }) {
       >
         <Cloth model={banner.model} />
         <div className="bn-in">
-          <h2 className="bn-name"><Link href={`/club/${club.id}`}><span>{club.name}</span></Link>{banner.model === 'bordado' && <span className="bn-band" />}</h2>
+          <h2 className={`bn-name${club.name.length > 24 ? ' is-long' : ''}`}><Link href={`/club/${club.id}`}><span>{club.name}</span></Link>{banner.model === 'bordado' && <span className="bn-band" />}</h2>
 
           <div className="bn-book">
             {book ? <div className="bn-cover"><BookCover book={book} /></div> : <p>Este club no eligió un libro todavía.</p>}
