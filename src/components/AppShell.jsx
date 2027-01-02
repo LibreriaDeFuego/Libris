@@ -16,7 +16,7 @@ const TABS = [
 
 export function AppShell({ children, me }) {
   const pathname = usePathname();
-  const isFullScreenClubRoute = pathname === '/club/nuevo' || pathname.endsWith('/preferencias') || pathname.endsWith('/capitulos');
+  const isFullScreenClubRoute = pathname === '/club/nuevo' || pathname.endsWith('/preferencias') || pathname.endsWith('/capitulos') || pathname.endsWith('/libro-nuevo');
   const showTabBar = pathname !== '/login' && pathname !== '/privacidad' && !pathname.startsWith('/unirse') && !isFullScreenClubRoute;
 
   return (

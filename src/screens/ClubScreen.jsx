@@ -9,7 +9,6 @@ import { ChapterPath } from '@/components/ChapterPath';
 import { PastBooksList } from '@/components/PastBooksList';
 import { SwipeableSections } from '@/components/SwipeableSections';
 import { PreferenciasIconButton } from '@/components/PreferenciasIconButton';
-import { StartNewBookModal } from './StartNewBookModal.jsx';
 import { UpdateProgressModal } from './UpdateProgressModal.jsx';
 import { FinalReviewModal } from './FinalReviewModal.jsx';
 import { orderChapters } from '@/lib/orderChapters';
@@ -175,7 +174,7 @@ export function ClubScreen({ club, clubs, book, clubBookId, chapters, volumes, m
 // tiene nada que ver deslizando para este lado — por eso esta sección ni
 // se arma si `isAdmin` es falso (ver el array de `sections`, arriba).
 function StartNewBookPanel({ clubId, currentBookTitle }) {
-  const [showModal, setShowModal] = useState(false);
+  const router = useRouter();
 
   return (
     <div style={{ padding: '32px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 12 }}>
@@ -191,15 +190,11 @@ function StartNewBookPanel({ clubId, currentBookTitle }) {
         </div>
       </div>
       <div>
-        <Button variant="primary" size="md" type="button" onClick={() => setShowModal(true)}>
+        <Button variant="primary" size="md" type="button" onClick={() => router.push(`/club/${clubId}/libro-nuevo`)}>
           <Icon name="plus" size={15} />
           Empezar un libro nuevo
         </Button>
       </div>
-
-      {showModal && (
-        <StartNewBookModal clubId={clubId} currentBookTitle={currentBookTitle} onClose={() => setShowModal(false)} />
-      )}
     </div>
   );
 }

@@ -546,6 +546,8 @@ El detalle del club (`ClubScreen`) mostró primero la portada a pantalla complet
 - **Foto de la portada, opcional.** Se recorta con `CoverCropModal` y viaja con el formulario. `createClub` la sube **antes** de crear nada, así un error no deja un club a medias. Si el libro ya existía en Libris, la foto nueva reemplaza su portada, igual que desde Capítulos; sin foto, queda la que tenía.
 - **Modelo y color del banderín**, deslizando (`useBannerSwipe.js`): a los lados, el modelo; hacia arriba o abajo, el color. Lo vertical solo vale en la mitad de arriba (`data-swipe-y`), porque el resto de la tela tiene que seguir bajando la pantalla. Los botones "Modelo" y "Color" hacen lo mismo sin deslizar.
 
+**"Empezar un libro nuevo"** (`/club/<id>/libro-nuevo`, `NewBookScreen.jsx`, solo administradores) usa las mismas piezas (`BannerFields.jsx`) sobre el banderín que el club ya tiene, sin gestos: el modelo y el color son de todo el club y se cambian en Preferencias. Reemplaza a la ventana `StartNewBookModal`, que ya no existe. La foto sigue las mismas reglas que en "Crear club".
+
 Se envía con `onSubmit`, no con `action`: React vacía el formulario al terminar y habría que escribir todo de nuevo si algo falla.
 
 ### "Mis clubes de lectura" — un banderín por club (migración 077)

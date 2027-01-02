@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { RedirectType, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/requireUser';
 import { isClubBanner } from '@/lib/clubBanners';
@@ -36,6 +36,22 @@ async function findOrCreateBook(supabase, title, author, coverUrl = null) {
     .single();
   if (error) return { error: friendlyDbError(error) };
   return { id: created.id, isNew: true };
+}
+
+// La foto de la portada que viene con "Crear club" y "Empezar un libro
+// nuevo", si eligieron una.
+async function uploadNewCover(supabase, formData) {
+  const file = formData.get('cover');
+  return file ? storeBookCover(supabase, 'libros-nuevos', file) : { url: null };
+}
+
+// Un libro que ya existía cambia de portada igual que desde Capítulos, y solo
+// cuando el club ya lo tiene: el permiso exige administrar un club que lo lea.
+// Si falla, lo demás ya está listo y la portada se puede subir después.
+async function applyNewCover(supabase, book, url) {
+  if (!url || book.isNew) return;
+  const { error } = await supabase.from('books').update({ cover_url: url }).eq('id', book.id);
+  if (error) console.error('applyNewCover:', error.message);
 }
 
 function chapterRows(clubBookId, from, count) {
@@ -78,12 +94,8 @@ export async function createClub(prevState, formData) {
 
   // La portada es opcional y se sube antes de crear nada: si falla, se puede
   // reintentar sin que quede un club a medio armar.
-  let coverUrl = null;
-  if (formData.get('cover')) {
-    const cover = await storeBookCover(supabase, 'clubes-nuevos', formData.get('cover'));
-    if (cover.error) return { error: cover.error };
-    coverUrl = cover.url;
-  }
+  const cover = await uploadNewCover(supabase, formData);
+  if (cover.error) return { error: cover.error };
 
   const { data: club, error: clubError } = await supabase
     .from('clubs')
@@ -101,7 +113,7 @@ export async function createClub(prevState, formData) {
   // Reutilizamos el libro si ya existe con el mismo título y autor. Sin esto,
   // dos clubes leyendo "Rayuela" quedarían apuntando a dos filas distintas y
   // el descubrimiento social ("otros clubes leyendo lo mismo") nunca cruzaría.
-  const book = await findOrCreateBook(supabase, bookTitle, bookAuthor, coverUrl);
+  const book = await findOrCreateBook(supabase, bookTitle, bookAuthor, cover.url);
   if (book.error) return { error: book.error };
 
   const { data: clubBook, error: clubBookError } = await supabase
@@ -111,13 +123,7 @@ export async function createClub(prevState, formData) {
     .single();
   if (clubBookError) return { error: friendlyDbError(clubBookError) };
 
-  // Un libro que ya existía cambia de portada igual que desde Capítulos, y
-  // recién ahora: el permiso exige administrar un club que lo lea. Si esto
-  // falla el club ya está listo, y la portada se puede subir después.
-  if (coverUrl && !book.isNew) {
-    const { error: coverError } = await supabase.from('books').update({ cover_url: coverUrl }).eq('id', book.id);
-    if (coverError) console.error('createClub: no se pudo cambiar la portada', coverError.message);
-  }
+  await applyNewCover(supabase, book, cover.url);
 
   const { error: chapterError } = await supabase
     .from('chapters')
@@ -173,7 +179,11 @@ export async function startNewClubBook(prevState, formData) {
     ? Math.min(Math.max(parsedChapters, 1), MAX_CHAPTERS)
     : 1;
 
-  const book = await findOrCreateBook(supabase, bookTitle, bookAuthor);
+  // Antes que lo demás: si la foto falla, se reintenta sin dejar nada a medias.
+  const cover = await uploadNewCover(supabase, formData);
+  if (cover.error) return { error: cover.error };
+
+  const book = await findOrCreateBook(supabase, bookTitle, bookAuthor, cover.url);
   if (book.error) return { error: book.error };
 
   const { data: clubBook, error: clubBookError } = await supabase
@@ -183,13 +193,16 @@ export async function startNewClubBook(prevState, formData) {
     .single();
   if (clubBookError) return { error: friendlyDbError(clubBookError) };
 
+  await applyNewCover(supabase, book, cover.url);
+
   const { error: chapterError } = await supabase
     .from('chapters')
     .insert(chapterRows(clubBook.id, 1, chapterCount));
   if (chapterError) return { error: friendlyDbError(chapterError) };
 
   revalidatePath('/', 'layout');
-  redirect(`/club/${clubId}`);
+  // "Volver" no regresa al formulario ya enviado.
+  redirect(`/club/${clubId}`, RedirectType.replace);
 }
 
 // Elimina un libro del club por completo — a diferencia de "archivarlo"

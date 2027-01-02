@@ -1,5 +1,6 @@
-/* "Crear club" y "Unirme a un club" (OnboardingScreen.jsx): el formulario va
-   escrito sobre la tela del banderín (clubBanner.css). */
+/* "Crear club" y "Unirme a un club" (OnboardingScreen.jsx), y "Empezar un
+   libro nuevo" (NewBookScreen.jsx): el formulario va escrito sobre la tela del
+   banderín (clubBanner.css). */
 .app-col:has(.nc) { --t-end: #1C1727; }
 .app-col:has(.nc) > main { display: flex; flex-direction: column; }
 .nc {
@@ -86,6 +87,26 @@
 .nc-join label { font-size: 17px; font-weight: 700; }
 .nc-join input { box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-radius: 12px; background: #FFF8EC; color: #1B1512; font-size: 17px; }
 .nc-join input::placeholder { color: #6B5D50; opacity: 1; }
+
+.nc-camera { display: none; }
+
+/* ---------- Empezar un libro nuevo ---------- */
+.nc-in.is-book { gap: 20px; }
+.is-book .bn-name { justify-self: auto; padding: calc(22 * var(--u)) 0 0; text-align: center; font-size: calc(36 * var(--u)); overflow-wrap: anywhere; text-wrap: balance; }
+.bn[data-model="bordado"] .is-book .bn-name { margin: 0 calc(-28 * var(--u)); padding: 0; }
+[data-model="bordado"] .is-book .bn-name > span:first-child { display: block; padding: calc(16 * var(--u)) calc(20 * var(--u)) calc(12 * var(--u)); }
+.is-book .nc-cover { width: calc(124 * var(--u)); }
+.is-book :is(.nc-nocover, .bn-cover) { height: calc(184 * var(--u)); }
+.is-book .nc-camera { position: absolute; z-index: 1; right: -12px; bottom: -10px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #FFC93F; color: #1B1512; box-shadow: 0 3px 9px rgba(0, 0, 0, .4); }
+.is-book .nc-cover button { margin-top: 10px; }
+.is-book .nc-book > div:last-child { display: grid; align-content: start; gap: calc(20 * var(--u)); }
+.nc-current { display: flex; align-items: center; gap: 13px; margin: 0 16px 16px; padding: 10px 14px 10px 11px; border-radius: 16px; background: rgba(255, 248, 236, .16); }
+.nc-current p { min-width: 0; overflow-wrap: anywhere; }
+.nc-current b { display: block; }
+.nc-thumb { flex: none; width: 42px; height: 62px; border-radius: 2px 4px 4px 2px; overflow: hidden; background: var(--pf-line); box-shadow: 2px 1px 0 #EFE3C8, 3px 5px 8px rgba(0, 0, 0, .4); }
+.nc-thumb img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+/* El título ya va al lado. */
+.nc-thumb .lb-nocover { width: 100%; height: 100%; font-size: 0; }
 
 /* ---------- Abajo ---------- */
 .nc-hint { padding: 0 20px; text-align: center; font-size: 15px; text-wrap: balance; }
