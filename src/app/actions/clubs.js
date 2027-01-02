@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/requireUser';
 import { isClubBanner } from '@/lib/clubBanners';
 import { friendlyDbError } from '@/lib/friendlyError';
+import { storeBookCover } from '@/lib/bookCoverUpload';
 import { orderChapters } from '@/lib/orderChapters';
 import { isClubBookAdmin, logModerationDelete } from '@/lib/clubAdmin';
 import { getChapterCommentCounts } from '@/lib/clubDetail';
@@ -18,7 +19,7 @@ const VISIBILITY_TO_JOIN_MODE = { publico: 'open', solicitud: 'request', privado
 
 // Busca un libro por título y autor sin distinguir mayúsculas ni espacios de
 // más; si no existe, lo crea. Devuelve { id } o { error }.
-async function findOrCreateBook(supabase, title, author) {
+async function findOrCreateBook(supabase, title, author, coverUrl = null) {
   const { data: existing } = await supabase
     .from('books')
     .select('id')
@@ -30,11 +31,11 @@ async function findOrCreateBook(supabase, title, author) {
 
   const { data: created, error } = await supabase
     .from('books')
-    .insert({ title, author })
+    .insert(coverUrl ? { title, author, cover_url: coverUrl } : { title, author })
     .select('id')
     .single();
   if (error) return { error: friendlyDbError(error) };
-  return { id: created.id };
+  return { id: created.id, isNew: true };
 }
 
 function chapterRows(clubBookId, from, count) {
@@ -70,9 +71,23 @@ export async function createClub(prevState, formData) {
   const visibility = formData.get('visibility')?.toString();
   const joinMode = VISIBILITY_TO_JOIN_MODE[visibility] ?? 'invite';
 
+  // El banderín se elige ahí mismo. Si no viene uno válido, el club parte con
+  // el automático, como los que se crearon antes.
+  const banner = { model: formData.get('bannerModel')?.toString(), color: formData.get('bannerColor')?.toString() };
+  const bannerColumns = isClubBanner(banner) ? { banner_model: banner.model, banner_color: banner.color } : {};
+
+  // La portada es opcional y se sube antes de crear nada: si falla, se puede
+  // reintentar sin que quede un club a medio armar.
+  let coverUrl = null;
+  if (formData.get('cover')) {
+    const cover = await storeBookCover(supabase, 'clubes-nuevos', formData.get('cover'));
+    if (cover.error) return { error: cover.error };
+    coverUrl = cover.url;
+  }
+
   const { data: club, error: clubError } = await supabase
     .from('clubs')
-    .insert({ name: clubName, created_by: user.id, join_mode: joinMode, is_private: joinMode !== 'open' })
+    .insert({ name: clubName, created_by: user.id, join_mode: joinMode, is_private: joinMode !== 'open', ...bannerColumns })
     .select('id')
     .single();
   if (clubError) return { error: friendlyDbError(clubError) };
@@ -86,7 +101,7 @@ export async function createClub(prevState, formData) {
   // Reutilizamos el libro si ya existe con el mismo título y autor. Sin esto,
   // dos clubes leyendo "Rayuela" quedarían apuntando a dos filas distintas y
   // el descubrimiento social ("otros clubes leyendo lo mismo") nunca cruzaría.
-  const book = await findOrCreateBook(supabase, bookTitle, bookAuthor);
+  const book = await findOrCreateBook(supabase, bookTitle, bookAuthor, coverUrl);
   if (book.error) return { error: book.error };
 
   const { data: clubBook, error: clubBookError } = await supabase
@@ -95,6 +110,14 @@ export async function createClub(prevState, formData) {
     .select('id')
     .single();
   if (clubBookError) return { error: friendlyDbError(clubBookError) };
+
+  // Un libro que ya existía cambia de portada igual que desde Capítulos, y
+  // recién ahora: el permiso exige administrar un club que lo lea. Si esto
+  // falla el club ya está listo, y la portada se puede subir después.
+  if (coverUrl && !book.isNew) {
+    const { error: coverError } = await supabase.from('books').update({ cover_url: coverUrl }).eq('id', book.id);
+    if (coverError) console.error('createClub: no se pudo cambiar la portada', coverError.message);
+  }
 
   const { error: chapterError } = await supabase
     .from('chapters')

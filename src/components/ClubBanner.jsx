@@ -61,7 +61,7 @@ const reference = (narrow) => (narrow ? [173, 0.72] : [358, 1]);
 
 // Lo que la hoja de estilos necesita saber del modelo, en cqw para que se
 // mida contra el propio banderín.
-function hemStyle(model, narrow) {
+export function hemStyle(model, narrow) {
   const [w, k] = reference(narrow);
   const { h, drop } = hem(model, w, k);
   return { '--hem': `${n((h / w) * 100)}cqw`, '--drop': `${n((drop / w) * 100)}cqw` };
@@ -69,7 +69,7 @@ function hemStyle(model, narrow) {
 
 // La tela: el color, los pliegues, la trama y los cordones (clubBanner.css),
 // recortados con la forma del modelo. Crece con lo que lleve encima.
-function Cloth({ model, narrow }) {
+export function Cloth({ model, narrow }) {
   const [w, k] = reference(narrow);
   const { h, edge } = hem(model, w, k);
   const mask = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M0-9H${w}L${edge}z"/></svg>`;

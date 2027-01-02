@@ -1,97 +1,59 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { createClub, joinClub } from '@/app/actions/clubs';
-import { Button } from '@/design-system/components/core/Button.jsx';
-import { Input } from '@/design-system/components/forms/Input.jsx';
-import { Tabs } from '@/design-system/components/navigation/Tabs.jsx';
-import { IconButton } from '@/design-system/components/core/IconButton.jsx';
-import { Icon } from '@/design-system/components/core/Icon.jsx';
-import { VisibilityPicker } from '@/components/VisibilityOption';
 import { useRouter } from 'next/navigation';
+import { joinClub } from '@/app/actions/clubs';
+import { Icon } from '@/design-system/components/core/Icon.jsx';
+import { BannerRow, Cloth, hemStyle } from '@/components/ClubBanner';
+import { NewClubForm } from '@/components/NewClubForm';
+import '@/components/profileColors.css';
+import '@/components/clubBanner.css';
+import '@/components/newClub.css';
 
-const initialState = { error: null };
+const MODES = ['Crear club', 'Unirme a un club'];
+
+function JoinForm() {
+  const [state, action, pending] = useActionState(joinClub, { error: null });
+  const [link, setLink] = useState('');
+  return (
+    <form className="nc-form" action={action}>
+      <BannerRow>
+        <div className="bn is-big" data-pf="verde" data-model="clasico" style={hemStyle('clasico', false)}>
+          <Cloth model="clasico" />
+          <div className="nc-in nc-join">
+            <label htmlFor="nc-link">Link de invitación</label>
+            <input id="nc-link" name="clubId" value={link} onChange={(event) => setLink(event.target.value)} placeholder="Pega el link" autoComplete="off" autoCapitalize="none" required />
+            <p>Te lo comparte alguien que ya esté en el club.</p>
+          </div>
+        </div>
+      </BannerRow>
+      {state?.error && <p className="nc-error" role="alert">{state.error}</p>}
+      <button type="submit" className="nc-submit" disabled={pending}>{pending ? 'Uniéndote…' : 'Unirme'}</button>
+    </form>
+  );
+}
 
 export function OnboardingScreen({ showBack = false, initialMode = 'Crear club' }) {
   const [mode, setMode] = useState(initialMode);
-  const [visibility, setVisibility] = useState('publico');
   const router = useRouter();
-  const [createState, createAction, createPending] = useActionState(createClub, initialState);
-  const [joinState, joinAction, joinPending] = useActionState(joinClub, initialState);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '32px 18px' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        {showBack && (
-          <IconButton aria-label="Volver" onClick={() => router.push('/')}>
-            <Icon name="arrow-left" size={18} />
-          </IconButton>
-        )}
+    <div className="nc">
+      <header className="nc-head">
+        {showBack && <button type="button" aria-label="Volver" onClick={() => router.push('/')}><Icon name="arrow-left" size={20} /></button>}
         <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-xl)', fontWeight: 600, color: 'var(--text-primary)' }}>
-            {showBack ? 'Otro club' : 'Todavía no estás en ningún club'}
-          </div>
-          <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', marginTop: 4 }}>
-            Crea uno nuevo o únete con el link que te compartieron.
-          </div>
+          <h1>{showBack ? 'Nuevo club' : 'Todavía no estás en ningún club'}</h1>
+          {!showBack && <p>Crea uno nuevo o únete con el link que te compartieron.</p>}
         </div>
+      </header>
+
+      <div className="nc-tabs" role="tablist">
+        {MODES.map((item) => <button key={item} type="button" role="tab" aria-selected={mode === item} onClick={() => setMode(item)}>{item}</button>)}
       </div>
 
-      <Tabs items={['Crear club', 'Unirme a un club']} active={mode} onChange={setMode} />
-
-      {mode === 'Crear club' ? (
-        <form action={createAction} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Nombre del club</div>
-            <Input name="clubName" placeholder="ej. Letras en Vela" required />
-          </div>
-          <div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Primer libro — título</div>
-            <Input name="bookTitle" placeholder="ej. Rayuela" required />
-          </div>
-          <div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Autor</div>
-            <Input name="bookAuthor" placeholder="ej. Julio Cortázar" required />
-          </div>
-          <div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>¿Cuántos capítulos tiene?</div>
-            <Input name="chapterCount" type="number" min={1} max={300} defaultValue={12} />
-            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>
-              Después puedes agregar más desde “Gestionar capítulos”.
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Quién ve este club</div>
-            <VisibilityPicker current={visibility} onChange={setVisibility} />
-            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)', marginTop: 6 }}>
-              Lo puedes cambiar después desde Preferencias.
-            </div>
-          </div>
-          {createState?.error && (
-            <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
-              {createState.error}
-            </div>
-          )}
-          <Button variant="primary" size="lg" type="submit" disabled={createPending}>
-            {createPending ? 'Creando...' : 'Crear club'}
-          </Button>
-        </form>
-      ) : (
-        <form action={joinAction} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Link de invitación</div>
-            <Input name="clubId" placeholder="Pega el link que te compartieron" required />
-          </div>
-          {joinState?.error && (
-            <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
-              {joinState.error}
-            </div>
-          )}
-          <Button variant="primary" size="lg" type="submit" disabled={joinPending}>
-            {joinPending ? 'Uniéndote...' : 'Unirme'}
-          </Button>
-        </form>
-      )}
+      {/* Quedan las dos montadas: cambiar de pestaña no borra lo escrito. */}
+      <div hidden={mode !== MODES[0]}><NewClubForm /></div>
+      <div hidden={mode !== MODES[1]}><JoinForm /></div>
     </div>
   );
 }

@@ -539,6 +539,15 @@ El detalle del club (`ClubScreen`) mostró primero la portada a pantalla complet
 - El **editor de encuadre** (`/club/[clubId]/portada`, arrastrar y hacer zoom) se sacó entero, desde el principio de todo esto: la portada nunca se recorta, se muestra completa con su proporción natural. Con eso se fue `cover_crop` (deja de leerse y escribirse — la columna sigue en `books`, sin usar, no se borró) y `src/lib/coverFrame.js` quedó sin ese consumidor (lo sigue usando `PhotoCropModal`, que es un recorte genérico para fotos de lectura y de perfil — nada que ver con esto).
 - **Título duplicado**: el generador de citas para compartir (`src/lib/quoteCard.js`, estilo "cover") sigue dibujando la portada a pantalla completa detrás de la cita, y ahí sí hace falta saber si esa portada ya trae el título impreso para no repetirlo. Ese switch (`cover_has_title` en `books`) vive en **Preferencias del club → El libro en curso** ("La portada ya trae el título"), guardado junto con el título/autor del libro en la misma Server Action (`updateClubPreferences`).
 
+### "Crear club" — el formulario es el banderín
+
+`/club/nuevo`, y `/` cuando la persona no está en ningún club (`OnboardingScreen.jsx`, `NewClubForm.jsx`, `newClub.css`). Pide lo mismo de siempre, escrito sobre la tela de `ClubBanner.jsx`, y suma dos cosas que antes solo se podían hacer después:
+
+- **Foto de la portada, opcional.** Se recorta con `CoverCropModal` y viaja con el formulario. `createClub` la sube **antes** de crear nada, así un error no deja un club a medias. Si el libro ya existía en Libris, la foto nueva reemplaza su portada, igual que desde Capítulos; sin foto, queda la que tenía.
+- **Modelo y color del banderín**, deslizando (`useBannerSwipe.js`): a los lados, el modelo; hacia arriba o abajo, el color. Lo vertical solo vale en la mitad de arriba (`data-swipe-y`), porque el resto de la tela tiene que seguir bajando la pantalla. Los botones "Modelo" y "Color" hacen lo mismo sin deslizar.
+
+Se envía con `onSubmit`, no con `action`: React vacía el formulario al terminar y habría que escribir todo de nuevo si algo falla.
+
 ### "Mis clubes de lectura" — un banderín por club (migración 077)
 
 Cada club en `/` es un banderín de tela colgado de un palo, con el nombre, la portada, el título y el autor del libro principal, los integrantes, la próxima reunión y una medalla con el avance propio (% y capítulo o página). Las piezas están en `ClubBanner.jsx` y `clubBanner.css`; la pantalla es `MisClubesScreen.jsx`.

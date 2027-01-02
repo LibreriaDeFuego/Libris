@@ -4,24 +4,19 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/requireUser';
 import { friendlyDbError } from '@/lib/friendlyError';
+import { COVER_EXTENSIONS, MAX_COVER_BYTES, isFile, storeBookCover } from '@/lib/bookCoverUpload';
 import { isClubBookAdmin, logModerationDelete } from '@/lib/clubAdmin';
 
-const MAX_COVER_BYTES = 5 * 1024 * 1024;  // 5 MB
 // 2 MB — antes 10 MB. Ahora que VoiceRecorder graba a 32 kbps (pensado para
 // voz, no el default del navegador) y tope 90 segundos, un audio real pesa
 // bastante menos de 1 MB — este número queda como red de seguridad, no
 // como el límite que de verdad importa.
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 
-const COVER_EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const AUDIO_EXTENSIONS = {
   'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3',
   'audio/ogg': 'ogg', 'audio/wav': 'wav',
 };
-
-function isFile(value) {
-  return value && typeof value !== 'string' && typeof value.size === 'number';
-}
 
 // Sube la portada del libro y la deja apuntada en books.cover_url. El bucket
 // es público, así que alcanza con guardar la URL.
@@ -32,21 +27,10 @@ export async function uploadBookCover(prevState, formData) {
   const bookId = formData.get('bookId')?.toString();
   const file = formData.get('file');
   if (!bookId) return { error: 'Falta el libro.' };
-  if (!isFile(file) || file.size === 0) return { error: 'Elige una imagen.' };
-  if (file.size > MAX_COVER_BYTES) return { error: 'La imagen no puede pesar más de 5 MB.' };
+  const cover = await storeBookCover(supabase, bookId, file);
+  if (cover.error) return { error: cover.error };
 
-  const extension = COVER_EXTENSIONS[file.type];
-  if (!extension) return { error: 'La portada tiene que ser JPG, PNG o WEBP.' };
-
-  const path = `${bookId}/${crypto.randomUUID()}.${extension}`;
-  const { error: uploadError } = await supabase.storage
-    .from('book-covers')
-    .upload(path, file, { contentType: file.type });
-  if (uploadError) return { error: friendlyDbError(uploadError) };
-
-  const { data: { publicUrl } } = supabase.storage.from('book-covers').getPublicUrl(path);
-
-  const { error } = await supabase.from('books').update({ cover_url: publicUrl }).eq('id', bookId);
+  const { error } = await supabase.from('books').update({ cover_url: cover.url }).eq('id', bookId);
   if (error) return { error: friendlyDbError(error) };
 
   revalidatePath('/', 'layout');

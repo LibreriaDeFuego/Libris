@@ -1,0 +1,101 @@
+/* "Crear club" y "Unirme a un club" (OnboardingScreen.jsx): el formulario va
+   escrito sobre la tela del banderín (clubBanner.css). */
+.app-col:has(.nc) { --t-end: #1C1727; }
+.app-col:has(.nc) > main { display: flex; flex-direction: column; }
+.nc {
+  position: relative; z-index: 0; flex: 1; overflow-x: clip; padding-bottom: 24px; color: #FFF8EC; font: 400 16px/1.35 var(--font-body);
+  background: radial-gradient(560px 760px at 50% 40px, rgba(255, 213, 138, .4), rgba(255, 201, 120, .13) 48%, transparent), linear-gradient(#2A2338, #1C1727 min(900px, 100%));
+}
+.nc :is(button, input, textarea) { font-family: inherit; color: inherit; }
+.nc :is(h1, p, fieldset) { margin: 0; }
+.nc [hidden] { display: none; }
+.nc small { font-size: 14px; font-weight: 400; }
+.nc :is(button, input):focus-visible, .nc label:has(input:focus-visible) { outline: 3px solid #FFF8EC; outline-offset: 2px; }
+
+.nc-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; }
+.nc-head button { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 248, 236, .2); cursor: pointer; }
+.nc-head h1 { font: 700 24px/1.15 var(--font-body); letter-spacing: -.02em; }
+.nc-head p { margin-top: 4px; }
+.nc-tabs { display: flex; margin: 14px 16px 0; padding: 4px; border: 1.5px solid #FFF8EC; border-radius: 99px; }
+.nc-tabs button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 99px; background: none; font-size: 16px; font-weight: 700; cursor: pointer; }
+.nc-tabs [aria-selected="true"] { background: #FFF8EC; color: #1B1512; }
+
+/* ---------- El banderín ---------- */
+.nc-form .bn-row { margin: 40px 0 26px; }
+/* Los flecos cuelgan por debajo de la tela. */
+.nc-form .bn-row:has([data-model="flecos"]) { margin-bottom: 50px; }
+/* Deslizar a los lados es nuestro en toda la tela; hacia arriba o abajo, solo
+   en la mitad de arriba. El resto sigue bajando la pantalla. */
+.nc-banner, .nc-banner * { touch-action: pan-y; }
+.nc-banner [data-swipe-y], .nc-banner [data-swipe-y] * { touch-action: none; }
+.nc-banner { -webkit-user-select: none; user-select: none; will-change: transform; }
+.nc-banner textarea, .nc-banner input { -webkit-user-select: text; user-select: text; }
+.nc-banner .bn-fabric, .nc-banner .bn-tabs i { transition: background-color .3s; }
+.nc-in { display: flex; flex-direction: column; gap: 16px; padding: 0 calc(28 * var(--u)) calc(var(--hem) + 14 * var(--u)); }
+.nc-in > [data-swipe-y] { position: relative; }
+.nc-in .bn-name { max-width: none; padding: calc(20 * var(--u)) 0 calc(16 * var(--u)); }
+
+.nc-field { display: block; text-shadow: none; }
+.nc-field > span:first-child { display: block; font: 600 15px/1.3 var(--font-body); }
+.nc-grow { display: grid; border-bottom: 2px dashed var(--pf-accent); padding-bottom: 5px; }
+.nc-field:focus-within .nc-grow { border-bottom-style: solid; border-color: currentColor; }
+.nc-grow::after, .nc-grow textarea { grid-area: 1 / 1; min-width: 0; margin: 0; padding: 0; border: 0; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nc-grow::after { content: attr(data-value) ' '; visibility: hidden; }
+.nc-grow textarea { -webkit-appearance: none; appearance: none; width: 100%; resize: none; overflow: hidden; background: none; outline: 0; border-radius: 0; }
+.nc-grow textarea::placeholder { color: inherit; opacity: .68; }
+.nc-in .bn-name .nc-grow { font: 400 calc(40 * var(--u))/1.1 var(--font-display); }
+.nc-in .bn-name .nc-grow::after, .nc-in .bn-name textarea { padding-bottom: .14em; }
+.nc-grow:has(textarea) { padding-bottom: 3px; }
+/* Bordado: el nombre va en la franja de arriba, de borde a borde. */
+.bn.nc-banner[data-model="bordado"] .bn-name { margin: 0 calc(-28 * var(--u)) calc(16 * var(--u)); padding: 0; text-align: left; }
+[data-model="bordado"] .bn-name .nc-field { padding: calc(16 * var(--u)) calc(28 * var(--u)) calc(12 * var(--u)); }
+[data-model="bordado"] .bn-name .nc-grow { border-color: var(--pf-ink); }
+.nc-book { display: flex; gap: calc(18 * var(--u)); align-items: flex-start; }
+.nc-book > :last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.nc-book .nc-grow { font: 700 20px/1.2 var(--font-body); }
+
+.nc-cover { flex: none; width: calc(104 * var(--u)); }
+.nc-cover label { position: relative; display: block; width: 100%; cursor: pointer; }
+.nc-cover .bn-cover { height: calc(154 * var(--u)); }
+.nc-nocover { box-sizing: border-box; height: calc(154 * var(--u)); padding: 8px; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 7px; border: 2px dashed #FFF8EC; border-radius: 6px; background: rgba(0, 0, 0, .18); text-align: center; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.nc-cover input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 0; cursor: pointer; }
+.nc-cover button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* En qué color va, de arriba a abajo. */
+.nc-dots { position: absolute; right: calc(-16 * var(--u)); bottom: 12px; display: flex; flex-direction: column; gap: 7px; }
+.nc-dots i { width: 5px; height: 5px; border-radius: 9px; background: #FFF8EC; opacity: .5; transition: height .2s; }
+.nc-dots .is-on { height: 16px; opacity: 1; }
+
+.nc-chapters { display: flex; align-items: center; gap: 6px; }
+.nc-chapters label { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.nc-chapters small { display: block; margin-top: 2px; line-height: 1.25; }
+.nc-chapters button { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 2px solid currentColor; border-radius: 50%; background: none; cursor: pointer; }
+.nc-chapters button:disabled { opacity: .45; cursor: default; }
+.nc-chapters input { -webkit-appearance: none; appearance: none; -moz-appearance: textfield; box-sizing: border-box; flex: none; width: 62px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; text-align: center; font-size: 30px; font-weight: 700; }
+.nc-chapters input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.nc-doors { min-width: 0; padding: 0; border: 0; }
+.nc-doors legend { padding: 0 0 9px; font-size: 17px; font-weight: 700; }
+.nc-doors > div { display: flex; gap: 7px; }
+.nc-doors label { position: relative; flex: 1; min-width: 0; box-sizing: border-box; min-height: 66px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1.5px solid #FFF8EC; border-radius: 13px; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.1; cursor: pointer; }
+.nc-doors label:has(:checked) { background: #FFF8EC; color: var(--pf-bg); }
+.nc-doors input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.nc-doors p { min-height: 4.05em; margin-top: 9px; font-size: 15px; }
+
+.nc-join { gap: 8px; padding-top: 30px; }
+.nc-join label { font-size: 17px; font-weight: 700; }
+.nc-join input { box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-radius: 12px; background: #FFF8EC; color: #1B1512; font-size: 17px; }
+.nc-join input::placeholder { color: #6B5D50; opacity: 1; }
+
+/* ---------- Abajo ---------- */
+.nc-hint { padding: 0 20px; text-align: center; font-size: 15px; text-wrap: balance; }
+.nc-choosers { display: flex; gap: 10px; margin: 12px 16px 16px; }
+.nc-chooser { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; border-radius: 99px; background: rgba(255, 248, 236, .16); }
+.nc-chooser > span { min-width: 0; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.15; }
+.nc-chooser small { display: block; }
+@media (max-width: 350px) { .nc-choosers { margin-inline: 10px; gap: 6px; } .nc-chooser > span { font-size: 15px; } }
+.nc-chooser button { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 54px; padding: 0; border: 0; border-radius: 99px; background: none; cursor: pointer; }
+.nc-error { margin: 0 16px 14px !important; padding: 12px 14px; border-radius: 12px; background: #FFF8EC; color: #8E2A10; font-weight: 600; }
+.nc-submit { display: block; width: calc(100% - 32px); min-height: 56px; margin: 0 16px; border: 0; border-radius: 99px; background: #FFC93F; color: #1B1512 !important; font-size: 18px; font-weight: 700; cursor: pointer; }
+.nc-submit:disabled { opacity: .65; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .nc * { transition: none !important; } }
