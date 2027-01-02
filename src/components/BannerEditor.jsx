@@ -37,10 +37,13 @@ export function BannerEditor({ club, currentUserId, onClose }) {
       <header className="nc-head">
         <button type="button" aria-label="Volver sin guardar" onClick={onClose}><Icon name="arrow-left" size={20} /></button>
         <div>
-          <h1>Decorar el banderín</h1>
-          <p>Lo verán todos los integrantes.</p>
+          <h1>Decorar</h1>
+          <p>Lo verán todos.</p>
         </div>
+        {/* Arriba, para que se vea sin bajar la pantalla. */}
+        <button type="button" className="be-save" onClick={save} disabled={pending || saved}>{pending || saved ? 'Guardando…' : 'Guardar'}</button>
       </header>
+      {error && <p className="nc-error" role="alert">{error}</p>}
 
       <div className="nc-form">
         <BannerRow>
@@ -51,8 +54,6 @@ export function BannerEditor({ club, currentUserId, onClose }) {
         </BannerRow>
 
         {choosers}
-        {error && <p className="nc-error" role="alert">{error}</p>}
-        <button type="button" className="nc-submit" onClick={save} disabled={pending || saved}>{pending || saved ? 'Guardando…' : 'Guardar banderín'}</button>
       </div>
     </div>
   );

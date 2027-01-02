@@ -53,11 +53,8 @@ export function ClubCarousel({ clubs, currentUserId, canDecorate, onDecorate }) 
 
   return (
     <>
-      <div className="cc no-scrollbar" ref={scrollRef} onScroll={handleScroll} onClickCapture={centerNeighbor}>
-        <BannerRow>
-          {clubs.map((club) => <ClubBanner key={club.id} club={club} size="big" currentUserId={currentUserId} />)}
-        </BannerRow>
-      </div>
+      {/* Arriba de los banderines: abajo quedaría fuera de la pantalla en
+          casi cualquier teléfono. */}
       <div className="cc-nav" role="group" aria-label="Cambiar de club">
         <span className="cc-steps">
           <button type="button" aria-label="Club anterior" disabled={active === 0} onClick={() => goTo(active - 1)}><Icon name="chevron-left" size={22} /></button>
@@ -69,6 +66,11 @@ export function ClubCarousel({ clubs, currentUserId, canDecorate, onDecorate }) 
         {/* Escondido y no quitado: las flechas no se corren al pasar por un
             club que no se administra. */}
         {clubs.some(canDecorate) && <DecorateButton hidden={!canDecorate(clubs[active])} onClick={() => onDecorate(clubs[active])} />}
+      </div>
+      <div className="cc no-scrollbar" ref={scrollRef} onScroll={handleScroll} onClickCapture={centerNeighbor}>
+        <BannerRow>
+          {clubs.map((club) => <ClubBanner key={club.id} club={club} size="big" currentUserId={currentUserId} />)}
+        </BannerRow>
       </div>
     </>
   );

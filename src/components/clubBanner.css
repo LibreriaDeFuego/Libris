@@ -148,14 +148,16 @@
 /* El ancho deja asomar a los vecinos. */
 .cc .bn { flex: none; width: calc(100cqw - 78px); scroll-snap-align: center; }
 .cc .bn-people { min-height: 44px; }
-.cc-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 16px 14px; color: #FFF8EC; font: 700 16px/1 var(--font-body); }
+.cc-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 16px 30px; color: #FFF8EC; font: 700 16px/1 var(--font-body); }
 .cc-steps button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 248, 236, .2); color: inherit; cursor: pointer; }
 .cc-steps button:disabled { opacity: .35; cursor: default; }
 .cc-nav:has(.cw-decorate) { justify-content: space-between; flex-wrap: wrap; }
 .cc-steps { display: flex; align-items: center; gap: 10px; }
 .cw-decorate { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 17px 0 14px; border: 0; border-radius: 99px; background: #FFC93F; color: #1B1512; font: 700 16px/1 var(--font-body); cursor: pointer; }
 .cw-decorate[hidden] { display: flex; visibility: hidden; }
-.cw > .cw-decorate { align-self: center; flex: none; margin: 0 0 18px; }
+/* Los controles van entre el título y el palo. */
+.cw-title:has(+ :is(.cc-nav, .cw-decorate)) { margin: 14px 16px 12px; }
+.cw > .cw-decorate { align-self: flex-end; flex: none; margin: 0 16px 30px; }
 .cc-dots { display: flex; gap: 8px; }
 .cc-dots i { width: 9px; height: 9px; border-radius: 9px; background: currentColor; opacity: .45; transition: width .18s; }
 .cc-dots .is-on { width: 26px; opacity: 1; }

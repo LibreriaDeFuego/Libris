@@ -53,8 +53,8 @@ export function MisClubesScreen({ clubs, currentUserId, canChooseBanner }) {
       {clubs.length === 0 && <p className="cw-none">Todavía no estás en ningún club.</p>}
       {clubs.length === 1 && (
         <>
-          <BannerRow><ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} /></BannerRow>
           {canDecorate(clubs[0]) && <DecorateButton onClick={() => openEditor(clubs[0])} />}
+          <BannerRow><ClubBanner club={clubs[0]} size="big" currentUserId={currentUserId} /></BannerRow>
         </>
       )}
       {clubs.length > 1 && <ClubCarousel clubs={clubs} currentUserId={currentUserId} canDecorate={canDecorate} onDecorate={openEditor} />}

@@ -110,8 +110,11 @@
 .nc-thumb .lb-nocover { width: 100%; height: 100%; font-size: 0; }
 
 /* ---------- Decorar el banderín (BannerEditor.jsx) ---------- */
-/* Más angosto que en la lista, para que los botones se vean sin bajar. */
+/* Más angosto que en la lista, para que los botones queden más cerca. */
 .be .bn-row { justify-content: center; margin: 34px 0 42px; }
+.nc-head .be-save { width: auto; margin-left: auto; padding: 0 20px; border-radius: 99px; background: #FFC93F; color: #1B1512; font-size: 16px; font-weight: 700; }
+.be-save:disabled { opacity: .65; }
+.be .nc-error { margin-top: 12px !important; }
 .be-banner { position: relative; width: min(100%, 270px); }
 .be-touch { position: absolute; z-index: 2; inset: 0 0 45%; }
 .be .nc-dots { right: -22px; }
