@@ -561,6 +561,7 @@ Cada club en `/` es un banderín de tela colgado de un palo, con el nombre, la p
 - **"Guardar cambios" aparece abajo cuando hay algo que guardar** y manda todo junto a `updateClubPreferences`. No usa `<form action>`: React reinicia el formulario al terminar, y con un error se perdía lo escrito. Si falta un dato, se abre el ajuste que lo necesita.
 - **Salir con cambios sin guardar avisa antes**: la flecha, los links de la pantalla y cerrar la pestaña. El gesto de volver del teléfono no pasa por ahí y no avisa.
 - **Administradores en grande**, con el lugar libre ("Nombrar a alguien más") a la vista: abre la lista del resto de los integrantes. Con los 3 lugares ocupados, o para quien no administra, esa lista se abre desde "Otros integrantes".
+- **"Salir del club" comprueba que de verdad saliste** (`leaveClub` mira qué fila borró): en la base faltaba el permiso de la 006 y la app volvía a la lista como si hubiera resultado. La migración 078 lo repone.
 - **Con `?libro=`** el banderín muestra ese libro, que es el que borraría "Eliminar libro" (`getClubCard` recibe el libro).
 
 ### `/club/[clubId]` — directo a "Tu camino"

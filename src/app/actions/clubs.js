@@ -409,12 +409,16 @@ export async function leaveClub(formData) {
   const clubId = formData.get('clubId')?.toString();
   if (!clubId) return { error: 'Falta el club.' };
 
-  const { error } = await supabase
+  // Sin el permiso (migración 078) Supabase no devuelve error sino cero
+  // filas: por eso el `.select()`, para no dar por hecho que salió.
+  const { data, error } = await supabase
     .from('club_members')
     .delete()
     .eq('club_id', clubId)
-    .eq('profile_id', user.id);
+    .eq('profile_id', user.id)
+    .select('club_id');
   if (error) return { error: friendlyDbError(error) };
+  if (!data || data.length === 0) return { error: 'No pudimos sacarte del club. Intenta de nuevo en un momento.' };
 
   revalidatePath('/', 'layout');
   redirect('/');

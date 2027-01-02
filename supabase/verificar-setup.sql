@@ -318,4 +318,8 @@ select 'Migración 076 — decorado de Mi biblioteca (profiles.library_*)',
 union all
 select 'Migración 077 — banderín del club (clubs.banner_*)',
        case when (select count(*) from information_schema.columns where table_name = 'clubs' and column_name in ('banner_model', 'banner_color')) = 2
+            then 'OK' else 'FALTA' end
+union all
+select 'Migración 078 — salir de un club',
+       case when exists (select 1 from pg_policies where tablename = 'club_members' and policyname = 'los usuarios pueden salir de un club' and cmd = 'DELETE')
             then 'OK' else 'FALTA' end;
