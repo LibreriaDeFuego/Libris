@@ -115,12 +115,21 @@
 .nc-head .be-save { width: auto; margin-left: auto; padding: 0 20px; border-radius: 99px; background: #FFC93F; color: #1B1512; font-size: 16px; font-weight: 700; }
 .be-save:disabled { opacity: .65; }
 .be .nc-error { margin-top: 12px !important; }
-.be-banner { position: relative; width: min(100%, 270px); }
+.be-banner { position: relative; width: clamp(178px, (100dvh - 335px) / 1.62, 270px); }
+@media (max-height: 660px) { .be .bn-who { display: none; } }
+/* Con la medalla son tres: más angostos, con las flechas bajo el nombre, y
+   antes de la explicación para que se vean sin bajar. */
+.be .nc-form { display: flex; flex-direction: column; }
+.be .nc-choosers.is-three { order: -1; gap: 8px; margin: 0 12px 14px; }
+.be .bn-row:has(~ .is-three) { order: -2; margin-bottom: 24px; }
+.is-three .nc-chooser { flex-wrap: wrap; justify-content: space-evenly; padding-top: 9px; border-radius: 18px; }
+.is-three .nc-chooser > span { order: -1; flex-basis: 100%; font-size: 15px; }
+.is-three .nc-chooser button { height: 44px; }
 .be-touch { position: absolute; z-index: 2; inset: 0 0 45%; }
 .be .nc-dots { right: -22px; }
 /* Lo que .nc les cambia a los botones y a la letra chica del banderín. */
 .be .bn-date { color: #23170F; }
-.be .bn-face small { font: 700 max(11px, calc(var(--r) * .32))/1.1 var(--font-body); }
+.be .bn-face small { font: 700 max(11px, calc(var(--r) * .29))/1.1 var(--font-body); }
 
 /* ---------- Abajo ---------- */
 .nc-hint { padding: 0 20px; text-align: center; font-size: 15px; text-wrap: balance; }

@@ -7,11 +7,12 @@ import { useBannerChoice } from '@/components/useBannerChoice';
 import { saveClubBanner } from '@/app/actions/clubs';
 import '@/components/newClub.css';
 
-// "Decorar", desde "Mis clubes de lectura": quien administra cambia el modelo
-// y el color de su banderín (migración 077) con los gestos de "Crear club".
+// "Decorar", desde "Mis clubes de lectura": quien administra cambia el modelo,
+// el color y la medalla de su banderín (migraciones 077 y 079) con los gestos de "Crear club".
 // Nada se guarda hasta tocar el botón; `onClose` vuelve a la lista.
-export function BannerEditor({ club, currentUserId, onClose }) {
-  const { model, color, swipe, dots, choosers } = useBannerChoice(club.banner);
+export function BannerEditor({ club, canChooseMedal, currentUserId, onClose }) {
+  // Sin libro no hay medalla que mostrar.
+  const { model, color, medal, swipe, dots, choosers } = useBannerChoice(club.banner, { withMedal: canChooseMedal && Boolean(club.book) });
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -26,7 +27,7 @@ export function BannerEditor({ club, currentUserId, onClose }) {
   function save() {
     setError(null);
     startTransition(async () => {
-      const result = await saveClubBanner({ clubId: club.id, model, color });
+      const result = await saveClubBanner({ clubId: club.id, model, color, ...(canChooseMedal && { medal }) });
       if (result?.error) setError(result.error);
       else setSaved(true);
     });
@@ -48,7 +49,7 @@ export function BannerEditor({ club, currentUserId, onClose }) {
       <div className="nc-form">
         <BannerRow>
           <div className="nc-banner be-banner" {...swipe}>
-            <div inert><ClubBanner club={{ ...club, banner: { model, color } }} size="big" currentUserId={currentUserId} /></div>
+            <div inert><ClubBanner club={{ ...club, banner: { model, color, medal } }} size="big" currentUserId={currentUserId} /></div>
             <div className="be-touch" data-swipe-y>{dots}</div>
           </div>
         </BannerRow>

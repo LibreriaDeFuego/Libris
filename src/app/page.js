@@ -22,7 +22,7 @@ export default async function Page() {
   // A quién ya sigue el usuario — una sola consulta para todos los clubes,
   // en vez de una por integrante, para saber qué botón mostrar en la lista
   // de integrantes de cada banderín.
-  const [{ data: followRows }, { banners, canChoose }, cards] = await Promise.all([
+  const [{ data: followRows }, { banners, canChoose, canChooseMedal }, cards] = await Promise.all([
     supabase.from('follows').select('followed_id').eq('follower_id', user.id),
     getClubBanners(supabase, clubs.map((club) => club.id)),
     Promise.all(clubs.map((club) => getClubCard(supabase, club, user.id))),
@@ -35,5 +35,5 @@ export default async function Page() {
     members: club.members.map((m) => ({ ...m, isFollowing: followingSet.has(m.profileId) })),
   }));
 
-  return <MisClubesScreen clubs={enrichedClubs} currentUserId={user.id} canChooseBanner={canChoose} />;
+  return <MisClubesScreen clubs={enrichedClubs} currentUserId={user.id} canChooseBanner={canChoose} canChooseMedal={canChooseMedal} />;
 }

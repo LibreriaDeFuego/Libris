@@ -1,0 +1,34 @@
+/* Las medallas de "Mis clubes de lectura" (ClubBanner.jsx). Cada imagen es
+   solo el metal, con el esmalte calado: el color del club va por debajo. Al
+   llegar por CSS, el teléfono baja únicamente las que se ven. */
+/* El broche prendido a la tela, la cinta y la argolla que pasa por detrás de
+   la medalla. */
+.bn-hanger { position: absolute; left: 50%; top: calc(var(--R) * -.46); width: var(--R); height: calc(var(--R) * .6); transform: translateX(-50%); filter: drop-shadow(0 calc(2 * var(--u)) calc(2 * var(--u)) rgba(0, 0, 0, .5)); }
+.bn-hanger svg { display: block; width: 100%; height: 100%; }
+.bn-hanger::after { content: ''; position: absolute; inset: 0; background: var(--pin, url(./medallas/broche-oro.webp)) 0 0 / 100% 100%; }
+.bn-coin { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 calc(2 * var(--u)) calc(2 * var(--u)) rgba(0, 0, 0, .45), 0 calc(8 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, .45); }
+.bn-coin > * { position: absolute; inset: 0; border-radius: 50%; }
+.bn-coin svg { transform: rotate(-90deg); }
+.bn-coin::after { content: ''; position: absolute; inset: 0; background: var(--metal) 0 0 / 100% 100%; }
+.bn-coin .is-cream { background: radial-gradient(circle at 40% 30%, #FFFDF6, #F7EAD0 60%, #E2CDA6); }
+.bn-coin .is-color { background: radial-gradient(circle at 40% 30%, var(--pf-line), var(--pf-bg) 55%, var(--pf-ink)); }
+
+.bn-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--pf-bg); }
+.bn-face b { font: 400 calc(var(--r) * .59)/1 var(--font-display); }
+.bn-face .is-full { font-size: calc(var(--r) * .5); }
+.bn-face small { margin-top: 1px; color: #23170F; font: 700 max(11px, calc(var(--r) * .29))/1.1 var(--font-body); white-space: nowrap; }
+.bn-face.is-color, .bn-face.is-color small { color: #FFF8EC; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.bn-face.is-metal, .bn-face.is-metal small { color: #2A1804; text-shadow: 0 1px 0 rgba(255, 250, 230, .7); }
+
+[data-medal="deportiva"] { --metal: url(./medallas/deportiva.webp); }
+[data-medal="cordon"] { --metal: url(./medallas/cordon.webp); }
+[data-medal="estrellas"] { --metal: url(./medallas/estrellas.webp); }
+[data-medal="olas"] { --metal: url(./medallas/olas.webp); --pin: url(./medallas/broche-plata.webp); }
+[data-medal="escarapela"] { --metal: url(./medallas/escarapela.webp); }
+[data-medal="gemas"] { --metal: url(./medallas/gemas.webp); }
+
+/* Las piedras. */
+[data-medal="gemas"] .bn-coin::before { content: ''; position: absolute; inset: 5%; border-radius: 50%; background: var(--pf-line); }
+/* Los pliegues de cinta: veintiocho, de a dos colores. */
+[data-medal="escarapela"] .bn-coin { box-shadow: none; filter: drop-shadow(0 calc(4 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, .5)); }
+[data-medal="escarapela"] .bn-coin::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(var(--pf-accent) 0 calc(360deg / 28), var(--pf-line) 0 calc(360deg / 14)); --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M95.6 50.0A6.7 6.7 0 0 1 94.4 60.1A6.7 6.7 0 0 1 91.0 69.8A6.7 6.7 0 0 1 85.6 78.4A6.7 6.7 0 0 1 78.4 85.6A6.7 6.7 0 0 1 69.8 91.0A6.7 6.7 0 0 1 60.1 94.4A6.7 6.7 0 0 1 50.0 95.6A6.7 6.7 0 0 1 39.9 94.4A6.7 6.7 0 0 1 30.2 91.0A6.7 6.7 0 0 1 21.6 85.6A6.7 6.7 0 0 1 14.4 78.4A6.7 6.7 0 0 1 9.0 69.8A6.7 6.7 0 0 1 5.6 60.1A6.7 6.7 0 0 1 4.4 50.0A6.7 6.7 0 0 1 5.6 39.9A6.7 6.7 0 0 1 9.0 30.2A6.7 6.7 0 0 1 14.4 21.6A6.7 6.7 0 0 1 21.6 14.4A6.7 6.7 0 0 1 30.2 9.0A6.7 6.7 0 0 1 39.9 5.6A6.7 6.7 0 0 1 50.0 4.4A6.7 6.7 0 0 1 60.1 5.6A6.7 6.7 0 0 1 69.8 9.0A6.7 6.7 0 0 1 78.4 14.4A6.7 6.7 0 0 1 85.6 21.6A6.7 6.7 0 0 1 91.0 30.2A6.7 6.7 0 0 1 94.4 39.9A6.7 6.7 0 0 1 95.6 50.0z'/%3E%3C/svg%3E"); -webkit-mask: var(--mask) 0 0 / 100% 100%; mask: var(--mask) 0 0 / 100% 100%; }

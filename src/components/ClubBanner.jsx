@@ -8,8 +8,10 @@ import { BookCover } from '@/components/LibraryShelf';
 import { ClubMembersModal } from '@/components/ClubMembersModal';
 import { MeetingInfoModal } from '@/components/MeetingInfoModal';
 import { FILL, useHold } from '@/components/useHold';
+import { medalOf } from '@/lib/clubBanners';
 import '@/components/profileColors.css';
 import '@/components/clubBanner.css';
+import '@/components/medallas.css';
 
 const STACK_LIMIT = 3;
 export const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -96,24 +98,39 @@ export function Cloth({ model }) {
   );
 }
 
-// La medalla con el avance propio en el libro.
+// La medalla con el avance propio en el libro. El metal es una imagen
+// transparente (medallas.css): deja ver por debajo el avance y los esmaltes,
+// que toman el color del club, y les pone la sombra y el brillo.
+const SCALE = 50 / 1.03; // la imagen deja un poco de aire alrededor
+
+// La cinta, recogida del broche a la argolla: el borde, el filete y el centro.
+// El broche, la argolla y los pliegues son otra imagen, encima.
+const RIBBON = [
+  ['var(--pf-accent)', '13.6,10.0 16.1,15.3 19.5,20.5 23.5,25.8 27.8,31.0 32.4,36.2 37.2,41.5 62.8,41.5 67.6,36.2 72.2,31.0 76.5,25.8 80.5,20.5 83.9,15.3 86.4,10.0'],
+  ['#FFF8EC', '23.4,10.0 25.2,15.3 27.7,20.5 30.6,25.8 33.8,31.0 37.1,36.2 40.6,41.5 59.4,41.5 62.9,36.2 66.2,31.0 69.4,25.8 72.3,20.5 74.8,15.3 76.6,10.0'],
+  ['var(--pf-line)', '27.1,10.0 28.6,15.3 30.8,20.5 33.3,25.8 36.0,31.0 38.9,36.2 41.9,41.5 58.1,41.5 61.1,36.2 64.0,31.0 66.7,25.8 69.2,20.5 71.4,15.3 72.9,10.0'],
+];
+
 function Medal({ club }) {
-  const ring = { cx: 50, cy: 50, r: 46, fill: 'none', strokeLinecap: 'round', pathLength: 100, strokeDasharray: `${club.percent} 100` };
+  const medal = medalOf(club.banner);
+  const [from, to] = medal.track;
+  const ring = { cx: 50, cy: 50, r: n((from + to) / 2 * SCALE), strokeWidth: n((to - from + 0.02) * SCALE), fill: 'none' };
   return (
-    <span className="bn-medal" role="img" aria-label={`Tu avance: ${club.percent} %. ${club.progressMeta}`}>
-      <span className="bn-ribbon" />
-      <span className="bn-gold"><span className="bn-rim"><span className="bn-track">
-        {club.percent > 0 && (
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle {...ring} stroke="var(--pf-accent)" strokeWidth="8" />
-            <circle {...ring} stroke="#fff" strokeOpacity=".45" strokeWidth="1.6" />
-          </svg>
-        )}
-        <span className="bn-face">
-          <b>{club.percent}%</b>
-          {club.progressShort && <small>{club.progressShort}</small>}
-        </span>
-      </span></span></span>
+    <span className="bn-medal" data-medal={medal.id} role="img" aria-label={`Tu avance: ${club.percent} %. ${club.progressMeta}`}>
+      <span className="bn-hanger" aria-hidden="true">
+        <svg viewBox="0 0 100 60">{RIBBON.map(([color, points]) => <polygon key={color} points={points} fill={color} />)}</svg>
+      </span>
+      <span className="bn-coin">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle {...ring} stroke="var(--pf-ink)" />
+          {club.percent > 0 && <circle {...ring} stroke="var(--pf-accent)" pathLength="100" strokeDasharray={`${club.percent} 100`} />}
+        </svg>
+        {medal.face !== 'metal' && <i className={`is-${medal.face}`} style={{ inset: `${n(50 - (from - 0.045) * SCALE)}%` }} />}
+      </span>
+      <span className={`bn-face is-${medal.face}`}>
+        <b className={club.percent === 100 ? 'is-full' : undefined}>{club.percent}%</b>
+        {club.progressShort && <small>{club.progressShort}</small>}
+      </span>
     </span>
   );
 }

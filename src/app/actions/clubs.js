@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { RedirectType, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/requireUser';
-import { isClubBanner } from '@/lib/clubBanners';
+import { isClubBanner, isMedal } from '@/lib/clubBanners';
 import { friendlyDbError } from '@/lib/friendlyError';
 import { storeBookCover } from '@/lib/bookCoverUpload';
 import { orderChapters } from '@/lib/orderChapters';
@@ -596,15 +596,17 @@ export async function updateClubPreferences(prevState, formData) {
 }
 
 // El banderín del club (migración 077): modelo y color, para todos los
-// integrantes. Solo administradores: lo decide la política de UPDATE de
+// integrantes. `medal` (migración 079) viene solo si se puede elegir; null es
+// la que trae el modelo. Solo administradores: lo decide la política de UPDATE de
 // clubs. Cuando no deja pasar, Supabase no devuelve error sino cero filas,
 // por eso el `.select()`.
-export async function saveClubBanner({ clubId, model, color }) {
+export async function saveClubBanner({ clubId, model, color, medal }) {
   const supabase = await createClient();
   await requireUser(supabase);
   if (!clubId || !isClubBanner({ model, color })) return { error: 'Elige un modelo y un color.' };
+  if (medal != null && !isMedal(medal)) return { error: 'Elige una medalla.' };
 
-  const { data, error } = await supabase.from('clubs').update({ banner_model: model, banner_color: color }).eq('id', clubId).select('id');
+  const { data, error } = await supabase.from('clubs').update({ banner_model: model, banner_color: color, ...(medal !== undefined && { banner_medal: medal }) }).eq('id', clubId).select('id');
   if (error) return { error: friendlyDbError(error) };
   if (!data || data.length === 0) return { error: 'Solo un administrador puede cambiar el banderín del club.' };
 
