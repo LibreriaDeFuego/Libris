@@ -545,7 +545,7 @@ export function ComentariosScreen({ clubBookId, comments, chapters, volumes, boo
           {cameFromChapterLink && !readOnly && (
             <div
               style={{
-                position: 'sticky', bottom: 'calc(70px + env(safe-area-inset-bottom, 8px))',
+                position: 'sticky', bottom: 'var(--tab-bar)',
                 background: 'var(--surface-page)', borderTop: '1px solid var(--border-subtle)',
                 padding: '10px 0 4px', marginTop: 4,
               }}

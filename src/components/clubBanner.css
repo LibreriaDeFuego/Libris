@@ -153,16 +153,10 @@
 .cc .bn { flex: none; width: calc(100cqw - 78px); scroll-snap-align: center; }
 .cc.is-one .bn { width: calc(100cqw - 32px); }
 .cc .bn-people { min-height: 44px; }
-.cc-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 16px 14px; color: #FFF8EC; font: 700 16px/1 var(--font-body); }
-.cc-nav button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 248, 236, .2); color: inherit; cursor: pointer; }
-.cc-nav button:disabled { opacity: .35; cursor: default; }
-.cc-dots { display: flex; gap: 8px; }
-.cc-dots i { width: 9px; height: 9px; border-radius: 9px; background: currentColor; opacity: .45; transition: width .18s; }
-.cc-dots .is-on { width: 26px; opacity: 1; }
 
 /* ---------- Todo en una pantalla, sin bajar ---------- */
 /* La pantalla mide justo lo que se ve. El banderín ocupa lo que sobra entre
-   el título y los puntitos, y la portada, lo que sobra en el banderín. Con el
+   el título y la barra de abajo, y la portada, lo que sobra en el banderín. Con el
    teléfono de lado no alcanza: ahí la página baja, como siempre. */
 @media (min-height: 500px) {
   .app-col:has(.cw) { box-sizing: border-box; height: 100dvh; min-height: 0 !important; }
@@ -184,9 +178,7 @@
   .cc .bn-name.is-long { font-size: calc(29 * var(--u)); }
   .cc .bn-text b { -webkit-line-clamp: 2; }
   .cc .bn-book { box-sizing: border-box; height: 100%; display: flex; align-items: center; }
-  .cc .bn-cover { width: auto; height: min(100%, calc(296 * var(--u))); aspect-ratio: 158 / 234; }
-  .cc-nav { height: 32px; margin-bottom: 0; }
-  .cc-nav button { background: none; }
+  .cc .bn-cover { width: auto; height: min(100%, calc(280 * var(--u))); aspect-ratio: 158 / 234; }
 }
 
 /* ---------- A lo ancho ---------- */
@@ -225,7 +217,7 @@
 @keyframes bn-fill { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 .bn-key { position: absolute; z-index: 4; left: 50%; top: 12px; transform: translateX(-50%); min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #FFC93F; color: #1B1512; font: 700 16px/1 var(--font-body); white-space: nowrap; }
 .bn-key:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-.cw-hint { position: sticky; z-index: 3; bottom: calc(82px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 10px 6px 10px 16px; border-radius: 16px; background: #FFF8EC; color: #1B1512; font-size: 15px; line-height: 1.3; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+.cw-hint { position: sticky; z-index: 3; bottom: calc(var(--tab-bar) + 12px); display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 10px 6px 10px 16px; border-radius: 16px; background: #FFF8EC; color: #1B1512; font-size: 15px; line-height: 1.3; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
 .cw-hint > svg { flex: none; }
 .cw-hint p { flex: 1; margin: 0; }
 .cw-hint b { display: block; font-size: 16px; }

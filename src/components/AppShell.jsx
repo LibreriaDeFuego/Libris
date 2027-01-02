@@ -49,7 +49,7 @@ export function AppShell({ children, me }) {
             pocos capítulos), "sticky" no empuja lo de arriba — lo tapa. Este
             padding reserva su alto real para que nunca oculte el último
             tramo del contenido, en cualquier pantalla. */}
-        <main style={{ flex: 1, paddingBottom: showTabBar ? 'calc(70px + env(safe-area-inset-bottom, 8px))' : 0 }}>{children}</main>
+        <main style={{ flex: 1, paddingBottom: showTabBar ? 'var(--tab-bar)' : 0 }}>{children}</main>
 
         {showTabBar && (
         <nav
@@ -58,13 +58,11 @@ export function AppShell({ children, me }) {
             bottom: 0,
             left: 0,
             right: 0,
-            height: 70,
+            height: 'var(--tab-bar)', // en globals.css
             background: 'var(--surface-card)',
             borderTop: '1px solid var(--border-subtle)',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-around',
-            paddingBottom: 'env(safe-area-inset-bottom, 8px)',
+            paddingBottom: 'var(--tab-safe)',
           }}
         >
           {TABS.map((tab) => {
@@ -77,8 +75,10 @@ export function AppShell({ children, me }) {
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
+                  flex: 1,
                   alignItems: 'center',
-                  gap: 4,
+                  justifyContent: 'center',
+                  gap: 2,
                   fontSize: 10,
                   fontWeight: 600,
                   color,

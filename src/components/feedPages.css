@@ -8,7 +8,7 @@
 
 .fd {
   --cream: #FFF8EC;
-  position: relative; height: calc(100dvh - 70px); min-height: 420px; overflow: hidden;
+  position: relative; height: calc(100dvh - var(--tab-bar)); min-height: 420px; overflow: hidden;
   background: #1B1620; color: var(--cream); font-family: var(--font-body);
 }
 .fd-scroll { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; outline: none; }

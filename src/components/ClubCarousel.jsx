@@ -1,17 +1,14 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
-import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { BannerRow, ClubBanner } from '@/components/ClubBanner';
 
 const LAST_KEY = 'libris_ultimo_club';
-// Con más clubes, los puntitos no caben entre las flechas: se dice cuál va.
-const MAX_DOTS = 8;
 
 // Varios clubes, un banderín a la vez: cuelgan del mismo palo y se pasa de uno
 // a otro deslizando hacia los lados (desplazamiento nativo, con imán). Los
-// bordes de los vecinos asoman. Las flechas sirven a quien no desliza, sobre
-// todo con mouse.
+// bordes de los vecinos asoman: es lo que dice que hay más, y con mouse se
+// tocan para traerlos al centro.
 // `active` es el que está al centro (lo guarda la pantalla, que también lo usa
 // en su menú) y `canDecorate` dice qué clubes ofrecen cambiar su banderín.
 export function ClubCarousel({ clubs, active, onActiveChange, currentUserId, canDecorate, onDecorate }) {
@@ -52,21 +49,12 @@ export function ClubCarousel({ clubs, active, onActiveChange, currentUserId, can
   }
 
   return (
-    <>
-      <div className="cc no-scrollbar" ref={scrollRef} onScroll={handleScroll} onClickCapture={centerNeighbor}>
-        <BannerRow>
-          {clubs.map((club, i) => (
-            <ClubBanner key={club.id} club={club} size="big" currentUserId={currentUserId} onHold={i === active && canDecorate(club) ? () => onDecorate(club) : undefined} />
-          ))}
-        </BannerRow>
-      </div>
-      <div className="cc-nav" role="group" aria-label="Cambiar de club">
-        <button type="button" aria-label="Club anterior" disabled={active === 0} onClick={() => goTo(active - 1)}><Icon name="chevron-left" size={22} /></button>
-        {clubs.length <= MAX_DOTS
-          ? <span className="cc-dots" role="img" aria-label={`Club ${active + 1} de ${clubs.length}`}>{clubs.map((club, i) => <i key={club.id} className={i === active ? 'is-on' : undefined} />)}</span>
-          : <span>{active + 1} de {clubs.length}</span>}
-        <button type="button" aria-label="Club siguiente" disabled={active === clubs.length - 1} onClick={() => goTo(active + 1)}><Icon name="chevron-right" size={22} /></button>
-      </div>
-    </>
+    <div className="cc no-scrollbar" role="group" aria-label="Tus clubes" ref={scrollRef} onScroll={handleScroll} onClickCapture={centerNeighbor}>
+      <BannerRow>
+        {clubs.map((club, i) => (
+          <ClubBanner key={club.id} club={club} size="big" currentUserId={currentUserId} onHold={i === active && canDecorate(club) ? () => onDecorate(club) : undefined} />
+        ))}
+      </BannerRow>
+    </div>
   );
 }

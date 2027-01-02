@@ -19,10 +19,10 @@
 [data-paper]:not([data-paper="liso"]) .lb-date { color: var(--leaf-light); }
 [data-paper]:not([data-paper="liso"]) .lb-filters button:not([aria-pressed="true"]) { background: var(--pf-bg); }
 
-/* El papel sigue hasta la barra de abajo (70px, AppShell.jsx), aunque haya
+/* El papel sigue hasta la barra de abajo (--tab-bar), aunque haya
    pocos libros. */
-.lb:has(> .lb-top) { min-height: calc(100dvh - 140px - env(safe-area-inset-bottom, 8px)); }
-.lb:has(> .lb-top) > .lb-wall { bottom: calc(-70px - env(safe-area-inset-bottom, 8px)); }
+.lb:has(> .lb-top) { min-height: calc(100dvh - 2 * var(--tab-bar)); }
+.lb:has(> .lb-top) > .lb-wall { bottom: calc(-1 * var(--tab-bar)); }
 
 /* ---------- Encabezado ---------- */
 .lb-top { position: relative; padding: 11px 16px 0; }

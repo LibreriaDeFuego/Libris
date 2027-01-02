@@ -1,3 +1,11 @@
+/* La barra de abajo (AppShell.jsx), igual en toda la app. Quien necesite
+   saber su alto usa --tab-bar. Ya trae un poco de aire: del espacio que pide
+   el teléfono para su propio gesto se suma solo lo que falta. */
+:root {
+  --tab-safe: max(0px, env(safe-area-inset-bottom, 0px) - 14px);
+  --tab-bar: calc(50px + var(--tab-safe));
+}
+
 * {
   box-sizing: border-box;
 }
