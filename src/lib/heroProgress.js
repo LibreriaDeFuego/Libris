@@ -13,15 +13,19 @@ export function computeHeroProgress({ chapters, myProgress }) {
     : null;
 
   let progressMeta;
+  // Versión corta, para la medalla del banderín; sin progreso no hay.
+  let progressShort = null;
   if (currentChapter) {
     progressMeta = chapterDisplayLabel(currentChapter);
+    progressShort = `Cap. ${currentChapter.number}`;
   } else if (myProgress?.current_page != null && myProgress?.total_pages) {
     progressMeta = `Pág. ${myProgress.current_page} de ${myProgress.total_pages}`;
+    progressShort = `p. ${myProgress.current_page}`;
   } else if (totalChapters > 0) {
     progressMeta = 'Todavía no empezaste';
   } else {
     progressMeta = 'Sin capítulos todavía';
   }
 
-  return { progressMeta };
+  return { progressMeta, progressShort };
 }

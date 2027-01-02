@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/requireUser';
+import { isClubBanner } from '@/lib/clubBanners';
 import { friendlyDbError } from '@/lib/friendlyError';
 import { orderChapters } from '@/lib/orderChapters';
 import { isClubBookAdmin, logModerationDelete } from '@/lib/clubAdmin';
@@ -552,6 +553,23 @@ export async function updateClubPreferences(prevState, formData) {
 
   revalidatePath('/', 'layout');
   return { error: null, saved: true };
+}
+
+// El banderín del club (migración 077): modelo y color, para todos los
+// integrantes. Solo administradores: lo decide la política de UPDATE de
+// clubs. Cuando no deja pasar, Supabase no devuelve error sino cero filas,
+// por eso el `.select()`.
+export async function saveClubBanner({ clubId, model, color }) {
+  const supabase = await createClient();
+  await requireUser(supabase);
+  if (!clubId || !isClubBanner({ model, color })) return { error: 'Elige un modelo y un color.' };
+
+  const { data, error } = await supabase.from('clubs').update({ banner_model: model, banner_color: color }).eq('id', clubId).select('id');
+  if (error) return { error: friendlyDbError(error) };
+  if (!data || data.length === 0) return { error: 'Solo un administrador puede cambiar el banderín del club.' };
+
+  revalidatePath('/', 'layout');
+  return { error: null };
 }
 
 // Título y autor de UN libro del club puntual — a diferencia de

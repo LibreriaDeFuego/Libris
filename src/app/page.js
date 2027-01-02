@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
-import { getMyClubs, getPrincipalClubBook, getClubMembers } from '@/lib/activeClub';
-import { getClubProgressSummary } from '@/lib/clubDetail';
-import { computeHeroProgress } from '@/lib/heroProgress';
+import { getMyClubs } from '@/lib/activeClub';
+import { getClubCard } from '@/lib/clubCard';
+import { getClubBanners } from '@/lib/clubBanners';
 import { OnboardingScreen } from '@/screens/OnboardingScreen.jsx';
 import { MisClubesScreen } from '@/screens/MisClubesScreen.jsx';
 import { WelcomeScreen } from '@/screens/WelcomeScreen.jsx';
@@ -21,31 +21,19 @@ export default async function Page() {
 
   // A quién ya sigue el usuario — una sola consulta para todos los clubes,
   // en vez de una por integrante, para saber qué botón mostrar en la lista
-  // de integrantes de cada tarjeta.
-  const { data: followRows } = await supabase.from('follows').select('followed_id').eq('follower_id', user.id);
+  // de integrantes de cada banderín.
+  const [{ data: followRows }, { banners }, cards] = await Promise.all([
+    supabase.from('follows').select('followed_id').eq('follower_id', user.id),
+    getClubBanners(supabase, clubs.map((club) => club.id)),
+    Promise.all(clubs.map((club) => getClubCard(supabase, club, user.id))),
+  ]);
   const followingSet = new Set((followRows ?? []).map((f) => f.followed_id));
 
-  // Un héroe chico por club (portada + título/autor + % y barra) en vez de
-  // una fila angosta — ver README. Cada uno con su propio progreso, no solo
-  // el del club activo (esa noción ya no existe: cada tarjeta es su propio
-  // club, y tocarla entra directo a "Progreso y Actividad").
-  const enrichedClubs = await Promise.all(
-    clubs.map(async (club) => {
-      const [clubBook, members] = await Promise.all([
-        getPrincipalClubBook(supabase, club.id),
-        getClubMembers(supabase, club.id),
-      ]);
-      const membersWithFollow = members.map((m) => ({ ...m, isFollowing: followingSet.has(m.profileId) }));
-
-      if (!clubBook) return { ...club, book: null, members: membersWithFollow };
-
-      const { chapters, myProgress } = await getClubProgressSummary(supabase, { clubBookId: clubBook.id, userId: user.id });
-      const percent = myProgress?.percent ?? 0;
-      const { progressMeta } = computeHeroProgress({ chapters, myProgress });
-
-      return { ...club, book: clubBook.books, percent, progressMeta, members: membersWithFollow };
-    })
-  );
+  const enrichedClubs = cards.map((club) => ({
+    ...club,
+    banner: banners.get(club.id),
+    members: club.members.map((m) => ({ ...m, isFollowing: followingSet.has(m.profileId) })),
+  }));
 
   return <MisClubesScreen clubs={enrichedClubs} currentUserId={user.id} />;
 }

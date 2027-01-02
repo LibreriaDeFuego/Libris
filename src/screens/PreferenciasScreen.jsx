@@ -11,8 +11,12 @@ import { Input } from '@/design-system/components/forms/Input.jsx';
 import { Avatar } from '@/design-system/components/core/Avatar.jsx';
 import { VisibilityPicker } from '@/components/VisibilityOption';
 import { PlaceAutocompleteInput } from '@/components/PlaceAutocompleteInput';
+import { MiniBanner } from '@/components/ClubBanner';
+import { BANNER_MODELS } from '@/lib/clubBanners';
+import { PROFILE_COLORS } from '@/lib/profileColors';
 
 const initialState = { error: null };
+const nameOf = (list, id) => list.find((item) => item.id === id).name;
 
 function Section({ title, description, children }) {
   return (
@@ -165,7 +169,7 @@ function JoinRequestRow({ request }) {
   );
 }
 
-export function PreferenciasScreen({ club, book, clubBookId, isAdmin, currentUserId, members, pendingRequests = [] }) {
+export function PreferenciasScreen({ club, book, clubBookId, isAdmin, currentUserId, members, pendingRequests = [], banner }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(updateClubPreferences, initialState);
   const [visibility, setVisibility] = useState(JOIN_MODE_TO_VISIBILITY[club.join_mode] ?? (club.is_private ? 'privado' : 'publico'));
@@ -211,6 +215,19 @@ export function PreferenciasScreen({ club, book, clubBookId, isAdmin, currentUse
           Preferencias
         </div>
       </div>
+
+      {/* Lleva a otra pantalla: va antes del formulario para que no se
+          pierda algo a medio escribir. `banner` es null sin la migración 077. */}
+      {isAdmin && banner && (
+        <Link href={`/club/${club.id}/preferencias/banderin`} className="bn-entry">
+          <MiniBanner model={banner.model} color={banner.color} />
+          <span>
+            <b>Banderín del club</b>
+            <span>{nameOf(BANNER_MODELS, banner.model)}, {nameOf(PROFILE_COLORS, banner.color).toLowerCase()}. Lo ven todos los integrantes.</span>
+          </span>
+          <Icon name="chevron-right" size={18} />
+        </Link>
+      )}
 
       {isAdmin ? (
         <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>

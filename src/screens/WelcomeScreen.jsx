@@ -2,10 +2,7 @@
 
 import Link from 'next/link';
 
-// Mismo par de repeating-linear-gradient que CLUB_TEXTURE en
-// MisClubesScreen.jsx (la textura de lino de las tarjetas de club) — no se
-// importa de ahí porque es un detalle interno de ese archivo, así que se
-// repite acá; si algún día conviene, se puede sacar a un archivo común.
+// Textura de lino.
 const TEXTURE = [
   'repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 4px)',
   'repeating-linear-gradient(-45deg, rgba(0,0,0,0.10) 0px, rgba(0,0,0,0.10) 1px, transparent 1px, transparent 4px)',

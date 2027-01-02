@@ -1,0 +1,228 @@
+/* Los banderines de "Mis clubes de lectura" (ClubBanner.jsx). Cada uno mide
+   su propio ancho (cqw): --u es "un píxel del diseño" y todo crece o se
+   achica con él, así la vista previa es el mismo banderín en chico. Los
+   colores salen de profileColors.css ([data-pf]). */
+
+/* ---------- La pantalla ---------- */
+.app-col:has(.cw) { --t-end: #1C1727; }
+.app-col:has(.cw) > main { padding-bottom: 0 !important; display: flex; flex-direction: column; }
+/* z-index 0: lo de adentro nunca queda encima de la barra de abajo. */
+.cw { position: relative; z-index: 0; flex: 1; display: flex; flex-direction: column; padding-bottom: 12px; }
+.cw, .bn-wall {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5 .6' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .8 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E"),
+    radial-gradient(560px 760px at 50% 40px, rgba(255, 213, 138, .4), rgba(255, 201, 120, .13) 48%, transparent),
+    linear-gradient(#2A2338, #1C1727 min(900px, 100%));
+  font-family: var(--font-body);
+}
+.cw-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 0; color: #FFF8EC; }
+.cw-head img { display: block; width: auto; height: 36px; margin-right: auto; }
+/* IconButton trae sus estilos en línea. */
+.cw-head button { width: 44px !important; height: 44px !important; border: 0 !important; background: rgba(255, 248, 236, .2) !important; color: inherit !important; }
+.cw-title { margin: 20px 16px 32px; color: #FFF8EC; font: 400 min(35px, 8.9vw)/1.1 var(--font-display); text-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 2px 5px rgba(0, 0, 0, .3); }
+.cw-none { margin: 0 16px; color: #FFF8EC; font-size: 16px; }
+.cw-more { margin: auto 16px 0; padding: 4px 0; border: 0; background: none; color: #FFF8EC; font: 400 15px/1.45 var(--font-body); cursor: pointer; }
+.cw-more b { display: block; }
+.cw :is(a, button):focus-visible { outline: 3px solid #FFF8EC; outline-offset: 3px; }
+
+/* ---------- El palo ---------- */
+.bn-row { position: relative; display: flex; gap: 12px; padding: 0 16px; margin-bottom: 64px; }
+/* Con dos puntas, la medalla casi no cuelga. */
+.bn-row:has(> .is-big:is([data-model="clasico"], [data-model="bordado"])) { margin-bottom: 30px; }
+.bn-pole {
+  position: absolute; z-index: 0; left: 14px; right: 14px; top: -11px; height: 12px; border-radius: 3px;
+  background:
+    repeating-linear-gradient(91deg, transparent 0 34px, rgba(63, 33, 10, .22) 37px, transparent 42px 71px),
+    linear-gradient(#8A5527, #D69A58 28%, #8F5626 60%, #3F210A);
+  filter: drop-shadow(2px 9px 6px rgba(0, 0, 0, .5));
+}
+.bn-pole::before, .bn-pole::after {
+  content: ''; position: absolute; top: -3.5px; width: 19px; height: 19px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #FFF6D2, #E2AE4A 35%, #8A5A18 75%, #4E300A);
+}
+.bn-pole::before { left: -12px; }
+.bn-pole::after { right: -12px; }
+
+/* ---------- El banderín ---------- */
+.bn { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; color: #FFF8EC; filter: drop-shadow(3px 14px 12px rgba(0, 0, 0, .5)); }
+.bn > * { --u: min(1.2px, calc(100cqw / 358)); --r: calc(46 * var(--u)); }
+.bn.is-wide > * { --r: calc(37 * var(--u)); }
+.bn:is(.is-narrow, .is-mini) > * { --u: min(1.2px, calc(100cqw / 173)); --r: calc(37 * var(--u)); }
+
+.bn-cloth { position: absolute; inset: 0; z-index: -1; }
+.bn-fabric {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(color-mix(in srgb, var(--pf-ink) 40%, transparent) 0 1.2px, transparent 1.2px 3.8px) 8px 0 / 3px 100% no-repeat,
+    repeating-linear-gradient(color-mix(in srgb, var(--pf-ink) 40%, transparent) 0 1.2px, transparent 1.2px 3.8px) calc(100% - 8px) 0 / 3px 100% no-repeat,
+    linear-gradient(var(--pf-accent) 0 0) 8px 0 / 3px 100% no-repeat,
+    linear-gradient(var(--pf-accent) 0 0) calc(100% - 8px) 0 / 3px 100% no-repeat,
+    var(--pf-bg);
+  --masks: var(--shape) 0 100% / 100% var(--hem) no-repeat, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--hem) + 1px) no-repeat;
+  -webkit-mask: var(--masks);
+  mask: var(--masks);
+}
+/* Trama, pliegues y luz, encima del color y de los cordones. */
+.bn-fabric::after, .bn[data-model="bordado"] .bn-name {
+  --light: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, .06) 5%, rgba(255, 233, 184, .13) 30%, rgba(0, 0, 0, .05) 75%, rgba(0, 0, 0, .26));
+  --folds: linear-gradient(90deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, .08) 5%, rgba(255, 255, 255, .14) 11%, rgba(0, 0, 0, .05) 19%, rgba(0, 0, 0, .24) 27%, rgba(255, 255, 255, .07) 34%, rgba(255, 255, 255, .1) 47%, rgba(0, 0, 0, .04) 58%, rgba(0, 0, 0, .2) 68%, rgba(255, 255, 255, .13) 75.5%, rgba(0, 0, 0, .06) 84%, rgba(0, 0, 0, .12) 93%, rgba(0, 0, 0, .42));
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Cpath d='M0 .5h2M2 2.5h2' stroke='%23fff' stroke-opacity='.13'/%3E%3Cpath d='M0 1.5h2M2 3.5h2M.5 2v2M2.5 0v2' stroke='%23000' stroke-opacity='.16'/%3E%3C/svg%3E");
+}
+.bn-fabric::after { content: ''; position: absolute; inset: 0; background: var(--light), var(--folds), var(--weave); }
+.bn-hem { position: absolute; left: 0; bottom: 0; display: block; width: 100%; height: var(--hem); }
+.bn-hem.is-loose { overflow: visible; }
+.bn-tabs { position: absolute; left: 6%; right: 6%; top: -13px; display: flex; justify-content: space-between; }
+.bn-tabs i { width: clamp(9px, calc(20 * var(--u)), 20px); height: 19px; background: linear-gradient(rgba(0, 0, 0, .45), rgba(255, 255, 255, .22) 35%, rgba(0, 0, 0, .25) 75%, rgba(0, 0, 0, .5)), var(--pf-bg); }
+[data-model="bordado"] .bn-tabs i { background-color: var(--pf-accent); }
+
+/* ---------- Lo que lleva encima ---------- */
+.bn-in {
+  flex: 1; display: grid; justify-items: center; align-content: start; text-align: center;
+  grid-template: 'name' auto 'book' auto 'text' auto 'people' 1fr / minmax(0, 1fr);
+  padding: 0 calc(20 * var(--u));
+}
+.bn-in, .bn-date, .bn-people { font-family: var(--font-body); }
+.bn-name { grid-area: name; margin: 0; padding: calc(24 * var(--u)) 0 calc(14 * var(--u)); font: 400 calc(36 * var(--u))/1.1 var(--font-display); max-width: 100%; }
+.bn-name a { color: inherit; text-decoration: none; }
+.bn-name a > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; overflow-wrap: anywhere; text-wrap: balance; }
+/* El link del nombre cubre el banderín entero. */
+.bn-name a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.bn-name a:focus-visible { outline: 0 !important; }
+.bn-name a:focus-visible::after { outline: 3px solid #FFF8EC; outline-offset: 4px; }
+.bn-name, .bn-text, .bn-who, .bn-book p { text-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 2px 5px rgba(0, 0, 0, .3); }
+
+.bn-book { grid-area: book; }
+.bn-cover {
+  position: relative; width: calc(158 * var(--u)); height: calc(234 * var(--u)); border-radius: 2px 4px 4px 2px;
+  box-shadow: 1px 0 0 #EFE3C8, 2px 1px 0 #CDBB95, 3px 1px 0 #EFE3C8, 4px 2px 0 #B9A67E, 3px 5px 6px rgba(0, 0, 0, .45), 10px 16px 24px rgba(0, 0, 0, .5);
+}
+.bn-cover > img, .bn .lb-nocover { display: block; width: 100%; height: 100%; max-height: none; border-radius: inherit; box-shadow: none; object-fit: cover; }
+.bn .lb-nocover { box-sizing: border-box; padding: 14% 9% 0 15%; background: var(--pf-line); overflow: hidden; text-align: left; }
+.bn .lb-nocover span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font: 400 calc(var(--r) * .46)/1.14 var(--font-display); overflow-wrap: anywhere; }
+.bn-cover::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .28), rgba(0, 0, 0, .05) 2%, rgba(0, 0, 0, .32) 4%, rgba(255, 255, 255, .14) 6%, transparent 12%), linear-gradient(118deg, rgba(255, 255, 255, .2), transparent 38%);
+}
+.bn-book p { box-sizing: border-box; margin: 0; width: calc(190 * var(--u)); min-height: calc(150 * var(--u)); padding: 12px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--pf-accent); border-radius: 6px; font-size: max(var(--min, 14px), calc(17 * var(--u))); line-height: 1.3; }
+
+/* position: si no, la sombra del libro la oscurece. */
+.bn-text { grid-area: text; position: relative; max-width: 100%; margin-top: calc(15 * var(--u)); font-size: max(var(--min, 13px), calc(15 * var(--u))); line-height: 1.3; }
+.bn-text > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.bn-text b { -webkit-line-clamp: 3; font-size: max(var(--min, 14px), calc(19 * var(--u))); line-height: 1.15; }
+.bn-text span { margin-top: 2px; }
+
+.bn-people { grid-area: people; align-self: end; position: relative; z-index: 2; margin-top: calc(6 * var(--u)); padding: 0; min-height: calc(44 * var(--u)); max-width: 100%; display: flex; align-items: center; gap: 9px; border: 0; background: none; color: inherit; font-size: max(var(--min, 13px), calc(14 * var(--u))); cursor: pointer; }
+.bn-stack { --f: calc(38 * var(--u)); display: flex; flex: none; }
+/* Avatar trae su tamaño en línea. */
+.bn-stack > * { flex: none; box-sizing: border-box; width: var(--f); height: var(--f); border: max(1px, calc(2 * var(--u))) solid var(--pf-bg); border-radius: 50%; overflow: hidden; }
+.bn-stack > * + * { margin-left: calc(var(--f) * -.21); }
+.bn-stack > * > * { display: flex; width: 100% !important; height: 100% !important; font-size: calc(var(--f) * .36) !important; }
+.bn-more { background: #FFF8EC; color: #23170F; display: flex; align-items: center; justify-content: center; font-size: calc(var(--f) * .37); font-weight: 700; }
+.bn-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* La próxima reunión: una hojita de calendario clavada a la tela. */
+.bn-date { grid-area: book; justify-self: end; align-self: start; position: relative; z-index: 2; width: calc(58 * var(--u)); margin-top: calc(6 * var(--u)); padding: 0; border: 0; border-radius: 6px; background: #FFF8EC; color: #23170F; transform: rotate(2.5deg); box-shadow: 0 3px 8px rgba(0, 0, 0, .35); cursor: pointer; }
+.bn-date::before { content: ''; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF0B8, #C8932F 55%, #6B430F); box-shadow: 1px 3px 3px rgba(0, 0, 0, .45); }
+.bn-date b { display: block; padding: calc(6 * var(--u)) 0 calc(4 * var(--u)); border-radius: 6px 6px 0 0; background: var(--pf-accent); color: var(--pf-ink); font-size: max(var(--min, 12px), calc(13 * var(--u))); line-height: 1; text-transform: uppercase; }
+.bn-date span { display: flex; align-items: center; justify-content: center; gap: 3px; height: calc(37 * var(--u)); font: 400 calc(25 * var(--u))/1 var(--font-display); }
+
+/* ---------- La medalla ---------- */
+.bn-medal { --R: calc(var(--r) * 1.24); position: relative; align-self: center; flex: none; width: calc(2 * var(--R)); height: calc(2 * var(--R)); margin-top: calc(13 * var(--u)); }
+.bn-ribbon { position: absolute; left: 50%; top: calc(var(--R) * -.2); width: calc(var(--R) * .88); height: calc(var(--R) * .8); transform: translateX(-50%); background: linear-gradient(rgba(0, 0, 0, .3), transparent 22%), linear-gradient(95deg, rgba(255, 255, 255, .25) 12%, transparent 13% 44%, var(--pf-line) 45% 88%, rgba(255, 255, 255, .25) 89%), var(--pf-accent); clip-path: polygon(0 0, 100% 0, 74% 100%, 26% 100%); }
+.bn-gold, .bn-rim, .bn-track, .bn-face { position: absolute; border-radius: 50%; }
+.bn-gold { inset: 0; background: repeating-conic-gradient(rgba(90, 56, 12, .5) 0 1.4deg, transparent 1.4deg 4deg), linear-gradient(150deg, #FFF0B8 5%, #D9A440 30%, #8A5A18 50%, #E9BE5E 66%, #6B430F); box-shadow: 0 calc(5 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, .5); }
+.bn-rim { inset: 7%; background: linear-gradient(330deg, #FFF0B8, #E9BE5E 50%, #6B430F); }
+.bn-track { inset: 6%; background: var(--pf-ink); }
+.bn-track svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.bn-face { inset: 11%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: max(1px, calc(1.5 * var(--u))) solid #C8932F; background: radial-gradient(circle at 36% 28%, #FFFDF6, #F7EAD0 60%, #D8C29A); color: var(--pf-bg); }
+.bn-face b { font: 400 calc(var(--r) * .63)/1 var(--font-display); }
+.bn-face small { margin-top: 2px; color: #23170F; font: 700 max(var(--min, 11px), calc(var(--r) * .32))/1.1 var(--font-body); white-space: nowrap; }
+/* El centro de la medalla queda sobre el borde de la tela y el resto cuelga. */
+.bn-medal { margin-bottom: calc(var(--drop) - var(--R)); }
+/* Sin libro no hay medalla: el recuadro queda sobre el remate. */
+.bn.is-empty .bn-in { margin-bottom: calc(var(--hem) + 16 * var(--u)); }
+
+/* ---------- Dos en un palo ---------- */
+.bn.is-narrow .bn-in { padding: 0 calc(16 * var(--u)); }
+.bn.is-narrow .bn-name { min-height: 2.2em; padding: calc(20 * var(--u)) 0 calc(12 * var(--u)); font-size: calc(23 * var(--u)); }
+.bn.is-narrow .bn-name a > span { hyphens: auto; hyphenate-limit-chars: 13 4 4; }
+.bn.is-narrow .bn-cover { width: calc(90 * var(--u)); height: calc(133 * var(--u)); }
+.bn.is-narrow.has-date .bn-book { justify-self: start; }
+.bn.is-narrow .bn-date { width: calc(50 * var(--u)); margin: calc(20 * var(--u)) calc(-6 * var(--u)) 0 0; }
+.bn.is-narrow .bn-date span { height: calc(36 * var(--u)); gap: 2px; font-size: calc(22 * var(--u)); }
+.bn.is-narrow .bn-text { margin-top: calc(13 * var(--u)); font-size: max(13px, calc(14 * var(--u))); }
+.bn.is-narrow .bn-text b { font-size: max(14px, calc(16 * var(--u))); }
+.bn.is-narrow .lb-nocover span { font-size: calc(12.5 * var(--u)); }
+.bn.is-narrow .bn-stack { --f: calc(34 * var(--u)); }
+.bn.is-narrow .bn-book p { width: 100%; }
+.bn.is-narrow.is-empty.has-date .bn-book p { align-items: flex-end; min-height: calc(170 * var(--u)); }
+.bn.is-narrow.is-empty .bn-book { width: 100%; }
+
+/* ---------- A lo ancho ---------- */
+.bn.is-wide .bn-in { grid-template: 'book name' auto 'book text' auto 'book people' 1fr / auto minmax(0, 1fr); justify-items: start; column-gap: calc(22 * var(--u)); padding: calc(24 * var(--u)) calc(20 * var(--u)) 0 calc(24 * var(--u)); text-align: left; }
+.bn.is-wide .bn-cover { width: calc(108 * var(--u)); height: calc(160 * var(--u)); margin-bottom: 4px; }
+.bn.is-wide .lb-nocover span { font-size: calc(15 * var(--u)); }
+.bn.is-wide .bn-name { padding: 0 0 calc(9 * var(--u)); font-size: calc(25 * var(--u)); }
+.bn.is-wide .bn-name a > span { text-wrap: wrap; }
+.bn.is-wide.has-date .bn-name { padding-right: calc(62 * var(--u)); min-height: 2.5em; }
+.bn.is-wide .bn-date { grid-area: name; width: calc(52 * var(--u)); margin: calc(-6 * var(--u)) 0 0; }
+.bn.is-wide .bn-text { margin-top: 0; font-size: max(13px, calc(14 * var(--u))); }
+.bn.is-wide .bn-text b { font-size: max(14px, calc(17 * var(--u))); }
+.bn.is-wide .bn-stack { --f: calc(36 * var(--u)); }
+.bn.is-wide .bn-book p { width: calc(108 * var(--u)); padding: 8px; text-align: center; font-size: max(13px, calc(14 * var(--u))); }
+
+/* ---------- Bordado: el nombre en una franja del color de los cordones ---------- */
+.bn[data-model="bordado"] .bn-name { justify-self: stretch; max-width: none; min-height: 0; margin: 0 calc(-20 * var(--u)) calc(16 * var(--u)); padding: 0; text-align: center; color: var(--pf-ink); text-shadow: none; background: linear-gradient(rgba(0, 0, 0, .4), transparent 26%), var(--folds), var(--weave), var(--pf-accent); }
+.bn[data-model="bordado"] .bn-name a { display: flex; align-items: center; justify-content: center; min-height: calc(70 * var(--u)); padding: calc(8 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)); box-sizing: border-box; }
+/* Los rombos, debajo de la franja. */
+.bn-band { display: block; height: calc(18 * max(.72px, var(--u))); border: solid var(--pf-accent); border-width: 2px 0; background: var(--folds), var(--pf-ink); box-sizing: border-box; }
+.bn-band::before { content: ''; display: block; height: 100%; background: var(--pf-accent); --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l7 7-7 7-7-7z'/%3E%3C/svg%3E") 50% 0 / auto 100% repeat-x; -webkit-mask: var(--mask); mask: var(--mask); }
+.bn.is-narrow[data-model="bordado"] .bn-name { margin: 0 calc(-16 * var(--u)) calc(12 * var(--u)); }
+.bn.is-narrow[data-model="bordado"] .bn-name a { min-height: calc(66 * var(--u)); }
+.bn.is-wide[data-model="bordado"] .bn-in { grid-template: 'name name' auto 'book text' auto 'book people' 1fr / auto minmax(0, 1fr); padding-top: 0; }
+.bn.is-wide[data-model="bordado"] .bn-name { margin: 0 calc(-20 * var(--u)) calc(18 * var(--u)) calc(-24 * var(--u)); padding: 0; }
+.bn.is-wide[data-model="bordado"] .bn-name a { min-height: calc(52 * var(--u)); font-size: calc(28 * var(--u)); }
+.bn.is-wide[data-model="bordado"] .bn-date { grid-area: text; margin-top: 0; }
+.bn.is-wide[data-model="bordado"].has-date .bn-text { padding-right: calc(62 * var(--u)); min-height: calc(62 * var(--u)); box-sizing: border-box; }
+.bn.is-mini[data-model="bordado"] .bn-name { margin: 0; padding-top: calc(38 * var(--u)); }
+
+/* ---------- "Banderín del club" (BanderinScreen.jsx) y su entrada en Preferencias ---------- */
+.bn.is-mini { flex: none; width: 92px; height: 86px; justify-content: space-between; filter: drop-shadow(1px 5px 4px rgba(0, 0, 0, .45)); }
+.bn.is-mini > * { --r: 13px; }
+.bn.is-mini .bn-tabs { top: -6px; }
+.bn.is-mini .bn-tabs i { height: 9px; }
+.bn.is-mini .bn-fabric { background-size: 1.5px 100%, 1.5px 100%, 1.5px 100%, 1.5px 100%, auto; background-position: 4px 0, calc(100% - 4px) 0, 4px 0, calc(100% - 4px) 0, 0 0; }
+.bn.is-mini .bn-medal { margin-top: auto; }
+
+.bn-entry { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-card); color: var(--text-primary); text-decoration: none; }
+.bn-entry > .bn { width: 64px; height: 62px; margin: 6px 0 8px; }
+.bn-entry > .bn > * { --r: 10px; }
+.bn-entry > span:not(.bn) { flex: 1; min-width: 0; font-size: var(--fs-xs); line-height: var(--lh-snug); color: var(--text-secondary); }
+.bn-entry b { display: block; margin-bottom: 2px; font: 600 var(--fs-lg)/1.2 var(--font-display); color: var(--text-primary); }
+
+.bs { position: relative; z-index: 0; }
+.bs-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 10px; }
+.bs-head h1 { margin: 0; font: 400 min(26px, 7vw)/1.1 var(--font-display); }
+.bs-head p { margin: 2px 0 0; font-size: 14px; color: #5C4A3C; }
+.bs-preview { position: sticky; top: 0; z-index: 3; padding: 0 16px 10px; background: #FFF8EC; }
+@media (max-height: 740px) { .bs-preview { position: static; } }
+.bs-preview .bn-wall { display: block; border-radius: 16px; overflow: hidden; }
+/* El mismo banderín de la lista, en chico: los mínimos de letra no corren. */
+.bs-preview .bn-row { --min: 0px; width: 220px; box-sizing: border-box; margin: 0 auto; padding: 24px 10px 26px; }
+.bs-preview .bn-pole { top: 17px; left: 4px; right: 4px; height: 8px; }
+.bs-preview .bn-pole::before, .bs-preview .bn-pole::after { top: -2.5px; width: 13px; height: 13px; }
+.bs-preview .bn-pole::before { left: -7px; }
+.bs-preview .bn-pole::after { right: -7px; }
+.bs-preview .bn-tabs { top: -8px; }
+.bs-preview .bn-tabs i { height: 12px; }
+.bs-preview .bn-date svg { width: 8px; height: 8px; }
+.bs .ld-options { padding-top: 0; }
+.bs .ld-options fieldset { margin-top: 10px; }
+.bs .ld-options fieldset + fieldset { margin-top: 18px; }
+.bs-tile { display: flex; justify-content: center; height: 126px; box-sizing: border-box; padding-top: 16px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 0, #6A5648, #2A2338 85%); }
+.bs .ld-name { text-align: left; font-size: 15px; font-weight: 700; }
+.bs-tile .bn.is-mini { width: min(92px, 86%); }
+.bs-detail { display: block; font-size: 13px; line-height: 1.25; color: #5C4A3C; }
+.bs-save { width: 100%; min-height: 50px; margin-top: 22px; border: 0; border-radius: 12px; background: #D1341A; color: #fff; font: 700 16px/1 var(--font-body); cursor: pointer; }
+.bs-save:disabled { opacity: .6; }
+.bs-save:focus-visible { outline: 3px solid #23170F; outline-offset: 2px; }

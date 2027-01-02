@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getMyClubs, getPrincipalClubBook } from '@/lib/activeClub';
+import { getClubBanners } from '@/lib/clubBanners';
 import { PreferenciasScreen } from '@/screens/PreferenciasScreen.jsx';
 
 export const metadata = { title: 'Preferencias · Libris' };
@@ -29,7 +30,7 @@ export default async function Page({ params, searchParams }) {
   // que se esté mirando, migración 062) — para poder comparar y saber si
   // "este" libro es el principal o no, sin otra consulta más si no hace
   // falta.
-  const [{ data: members }, principalClubBook, clubBook, { data: pendingRequests }] = await Promise.all([
+  const [{ data: members }, principalClubBook, clubBook, { data: pendingRequests }, { banners, canChoose }] = await Promise.all([
     supabase
       .from('club_members')
       .select('profile_id, role, joined_at, profiles(display_name, avatar_url)')
@@ -53,6 +54,7 @@ export default async function Page({ params, searchParams }) {
           .eq('status', 'pending')
           .order('created_at')
       : Promise.resolve({ data: [] }),
+    getClubBanners(supabase, [clubId]),
   ]);
 
   const effectiveClubBook = libro ? clubBook : principalClubBook;
@@ -67,6 +69,7 @@ export default async function Page({ params, searchParams }) {
       currentUserId={user.id}
       members={members ?? []}
       pendingRequests={pendingRequests ?? []}
+      banner={canChoose ? banners.get(clubId) : null}
     />
   );
 }
