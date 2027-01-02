@@ -16,6 +16,7 @@ export function PlaceAutocompleteInput({ id, name, defaultValue = '', placeholde
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   const requestId = useRef(0);
 
   // El efecto solo agenda el pedido (debounce) — el estado "sin resultados
@@ -32,6 +33,7 @@ export function PlaceAutocompleteInput({ id, name, defaultValue = '', placeholde
       // esta respuesta quedó vieja — no pisa las sugerencias más nuevas.
       if (requestId.current === thisRequest) {
         setSuggestions(results);
+        setNotFound(results.length === 0);
         setLoading(false);
       }
     }, DEBOUNCE_MS);
@@ -42,6 +44,7 @@ export function PlaceAutocompleteInput({ id, name, defaultValue = '', placeholde
   function handleChange(e) {
     const next = e.target.value;
     setValue(next);
+    setNotFound(false);
     onChange?.(next);
     const query = next.trim();
     if (query.length < 3 || query === defaultValue.trim()) {
@@ -59,7 +62,7 @@ export function PlaceAutocompleteInput({ id, name, defaultValue = '', placeholde
     setOpen(false);
   }
 
-  const showDropdown = open && (loading || suggestions.length > 0);
+  const showDropdown = open && (loading || notFound || suggestions.length > 0);
 
   return (
     <div style={{ position: 'relative' }}>
@@ -90,6 +93,10 @@ export function PlaceAutocompleteInput({ id, name, defaultValue = '', placeholde
         >
           {loading ? (
             <div style={{ padding: '10px 14px', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>Buscando…</div>
+          ) : notFound ? (
+            <div style={{ padding: '10px 14px', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
+              Sin sugerencias para ese lugar. Puedes dejarlo tal como lo escribiste.
+            </div>
           ) : (
             <>
               {suggestions.map((s) => (

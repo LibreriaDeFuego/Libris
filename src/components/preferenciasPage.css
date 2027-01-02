@@ -47,10 +47,13 @@
 .cp-line[aria-expanded="true"] > svg { transform: rotate(90deg); }
 .cp-day { flex: none; color: var(--pf-bg); font-size: min(88px, 22vw); font-weight: 700; line-height: .82; letter-spacing: -.06em; padding-right: .05em; }
 .cp-day svg { display: block; }
+.cp-day small { margin-bottom: 7px; color: inherit; line-height: 1.1; letter-spacing: 0; }
+.cp-when { margin-top: 8px !important; color: var(--pf-bg); font-weight: 700; }
+.cp-map { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-top: 4px; color: var(--pf-bg); font-size: 15px; font-weight: 700; text-underline-offset: 3px; }
 .cp-panel { padding-bottom: 18px; }
 .cp-label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 700; }
 /* PlaceAutocompleteInput trae sus estilos en línea. */
-.cp-panel input:not([type="radio"]) { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100% !important; min-width: 0; max-width: 100%; min-height: 50px; padding: 10px 14px !important; border: 1.5px solid #8A8A84 !important; border-radius: 12px !important; background: #fff !important; color: inherit !important; font-size: 16px !important; }
+.cp-panel input:not([type="radio"]) { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100% !important; min-width: 0; max-width: 100%; min-height: 50px; padding: 10px 14px !important; border: 1.5px solid #8A8A84 !important; border-radius: 12px !important; background: #fff !important; color: inherit !important; font-size: 16px !important; scroll-margin-bottom: 110px; }
 .cp-note { margin-top: 9px !important; color: #5E5E58; font-size: 15px; line-height: 1.35; }
 
 .cp-modes { display: flex; gap: 8px; margin: 12px 0; }

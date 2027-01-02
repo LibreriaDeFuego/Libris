@@ -12,10 +12,12 @@ import { PlaceAutocompleteInput } from '@/components/PlaceAutocompleteInput';
 import { BannerRow, ClubBanner, MONTHS } from '@/components/ClubBanner';
 import { BANNER_MODELS } from '@/lib/clubBanners';
 import { PROFILE_COLORS } from '@/lib/profileColors';
+import { googleMapsUrl } from '@/lib/meetingFormat';
 import '@/components/preferenciasPage.css';
 
 const ADMIN_LIMIT = 3;
 const JOIN_MODE_TO_VISIBILITY = { open: 'publico', request: 'solicitud', invite: 'privado' };
+const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const nameOf = (list, id) => list.find((item) => item.id === id).name;
 
 function toFormData(values) {
@@ -256,6 +258,8 @@ export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, r
   const waiting = pendingRequests.filter((request) => !answered.some((a) => a.id === request.id));
   const visibility = VISIBILITY_OPTIONS.find((option) => option.value === values.visibility);
   const { meetingAt, meetingMode } = values;
+  const weekday = meetingAt && WEEKDAYS[new Date(meetingAt).getDay()];
+  const month = meetingAt && MONTHS[Number(meetingAt.slice(5, 7)) - 1];
   const meetingSub = !meetingAt ? 'Opcional' : meetingMode === 'lugar' ? values.meetingPlace : 'Por link';
 
   useEffect(() => {
@@ -277,9 +281,9 @@ export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, r
   }
 
   // Lo que lleva a otra pantalla (la flecha, el banderín, un perfil) avisa
-  // primero si hay algo sin guardar.
+  // primero si hay algo sin guardar. El mapa no: se abre aparte.
   function guardExit(e) {
-    if (!dirty || !e.target.closest('a[href], .cp-head button')) return;
+    if (!dirty || !e.target.closest('a[href]:not([target]), .cp-head button')) return;
     if (window.confirm('Tienes cambios sin guardar. ¿Quieres salir sin guardarlos?')) return;
     e.preventDefault();
     e.stopPropagation();
@@ -338,12 +342,13 @@ export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, r
           <form id="cp-form" onSubmit={save} noValidate>
             <Setting
               id="reunion" open={open} onToggle={toggle} label="Próxima reunión"
-              lead={<span className="cp-day">{meetingAt ? Number(meetingAt.slice(8, 10)) : <Icon name="calendar-plus" size={46} strokeWidth={1.6} />}</span>}
-              value={meetingAt ? `${MONTHS[Number(meetingAt.slice(5, 7)) - 1]}, ${meetingAt.slice(11, 16)}` : 'Sin fecha'}
+              lead={<span className="cp-day">{meetingAt ? <><small>{weekday}</small>{Number(meetingAt.slice(8, 10))}</> : <Icon name="calendar-plus" size={46} strokeWidth={1.6} />}</span>}
+              value={meetingAt ? `${month}, ${meetingAt.slice(11, 16)}` : 'Sin fecha'}
               sub={meetingSub}
             >
               <label className="cp-label" htmlFor="cp-fecha">Fecha y hora</label>
               <input id="cp-fecha" type="datetime-local" value={meetingAt} onChange={(e) => change('meetingAt', e.target.value)} />
+              {meetingAt && <p className="cp-when" aria-live="polite">{weekday} {Number(meetingAt.slice(8, 10))} de {month} de {meetingAt.slice(0, 4)}, {meetingAt.slice(11, 16)}</p>}
               <div className="cp-modes" role="radiogroup" aria-label="Cómo se juntan">
                 {[['lugar', 'map-pin', 'En un lugar'], ['link', 'video', 'Por link']].map(([mode, icon, label]) => (
                   <label key={mode}>
@@ -355,7 +360,13 @@ export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, r
               <div hidden={meetingMode !== 'lugar'}>
                 <label className="cp-label" htmlFor="cp-lugar">Dirección o nombre del lugar</label>
                 <PlaceAutocompleteInput id="cp-lugar" name="meetingPlace" placeholder="Café Martínez, San Martín 450" defaultValue={club.meeting_place ?? ''} onChange={(value) => change('meetingPlace', value)} />
-                <p className="cp-note">Con esto se arma solo un link a Google Maps.</p>
+                {values.meetingPlace.trim() ? (
+                  <a className="cp-map" href={googleMapsUrl(values.meetingPlace.trim())} target="_blank" rel="noopener noreferrer">
+                    <Icon name="map-pin" size={17} />Comprobar en Google Maps
+                  </a>
+                ) : (
+                  <p className="cp-note">Escribe el nombre o la dirección, y la comuna.</p>
+                )}
               </div>
               <div hidden={meetingMode === 'lugar'}>
                 <label className="cp-label" htmlFor="cp-link">Link de la reunión</label>
