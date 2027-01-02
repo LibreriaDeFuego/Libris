@@ -2,6 +2,7 @@ import { redirect, notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getMyClubs, getPrincipalClubBook } from '@/lib/activeClub';
 import { getClubBanners } from '@/lib/clubBanners';
+import { getClubCard } from '@/lib/clubCard';
 import { PreferenciasScreen } from '@/screens/PreferenciasScreen.jsx';
 
 export const metadata = { title: 'Preferencias · Libris' };
@@ -25,18 +26,12 @@ export default async function Page({ params, searchParams }) {
   // desde qué libro se abriera Preferencias — el ícono de Preferencias en
   // "Tu camino" de un libro en paralelo terminaba mostrando los datos de
   // otro libro.
-  //
-  // El principal siempre se pide aparte (ya no es una columna del libro
-  // que se esté mirando, migración 062) — para poder comparar y saber si
-  // "este" libro es el principal o no, sin otra consulta más si no hace
-  // falta.
-  const [{ data: members }, principalClubBook, clubBook, { data: pendingRequests }, { banners, canChoose }] = await Promise.all([
+  const [{ data: members }, clubBook, { data: pendingRequests }, { banners, canChoose }] = await Promise.all([
     supabase
       .from('club_members')
       .select('profile_id, role, joined_at, profiles(display_name, avatar_url)')
       .eq('club_id', clubId)
       .order('joined_at'),
-    getPrincipalClubBook(supabase, clubId),
     libro
       ? supabase
           .from('club_books')
@@ -45,7 +40,7 @@ export default async function Page({ params, searchParams }) {
           .eq('club_id', clubId)
           .maybeSingle()
           .then(({ data }) => data)
-      : Promise.resolve(null),
+      : getPrincipalClubBook(supabase, clubId),
     isAdmin
       ? supabase
           .from('club_join_requests')
@@ -57,19 +52,17 @@ export default async function Page({ params, searchParams }) {
     getClubBanners(supabase, [clubId]),
   ]);
 
-  const effectiveClubBook = libro ? clubBook : principalClubBook;
+  const card = await getClubCard(supabase, club, user.id, clubBook);
 
   return (
     <PreferenciasScreen
-      club={club}
-      book={effectiveClubBook?.books ?? null}
-      clubBookId={effectiveClubBook?.id ?? null}
-      isBookPrincipal={effectiveClubBook?.id === principalClubBook?.id}
+      club={{ ...card, banner: banners.get(clubId) }}
+      clubBookId={clubBook?.id ?? null}
       isAdmin={isAdmin}
       currentUserId={user.id}
-      members={members ?? []}
+      roster={members ?? []}
       pendingRequests={pendingRequests ?? []}
-      banner={canChoose ? banners.get(clubId) : null}
+      canChooseBanner={canChoose}
     />
   );
 }

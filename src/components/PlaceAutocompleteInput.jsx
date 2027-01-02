@@ -11,7 +11,7 @@ const DEBOUNCE_MS = 400;
 // API key. Elegir una sugerencia solo completa el texto del campo, no
 // guarda coordenadas: sigue siendo la misma dirección en texto libre que ya
 // usa googleMapsUrl() para armar el link a Maps.
-export function PlaceAutocompleteInput({ name, defaultValue = '', placeholder }) {
+export function PlaceAutocompleteInput({ id, name, defaultValue = '', placeholder, onChange }) {
   const [value, setValue] = useState(defaultValue);
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -42,6 +42,7 @@ export function PlaceAutocompleteInput({ name, defaultValue = '', placeholder })
   function handleChange(e) {
     const next = e.target.value;
     setValue(next);
+    onChange?.(next);
     const query = next.trim();
     if (query.length < 3 || query === defaultValue.trim()) {
       setSuggestions([]);
@@ -53,6 +54,7 @@ export function PlaceAutocompleteInput({ name, defaultValue = '', placeholder })
 
   function pick(label) {
     setValue(label);
+    onChange?.(label);
     setSuggestions([]);
     setOpen(false);
   }
@@ -63,6 +65,7 @@ export function PlaceAutocompleteInput({ name, defaultValue = '', placeholder })
     <div style={{ position: 'relative' }}>
       <input
         type="text"
+        id={id}
         name={name}
         value={value}
         placeholder={placeholder}

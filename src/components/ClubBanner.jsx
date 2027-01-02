@@ -11,7 +11,7 @@ import '@/components/profileColors.css';
 import '@/components/clubBanner.css';
 
 const STACK_LIMIT = 3;
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 const firstName = (name) => name.split(' ')[0];
 

@@ -1,406 +1,445 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { updateClubPreferences, leaveClub, deleteClubBook, promoteAdmin, demoteAdmin, respondToJoinRequest } from '@/app/actions/clubs';
-import { Button } from '@/design-system/components/core/Button.jsx';
 import { IconButton } from '@/design-system/components/core/IconButton.jsx';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
-import { Input } from '@/design-system/components/forms/Input.jsx';
 import { Avatar } from '@/design-system/components/core/Avatar.jsx';
-import { VisibilityPicker } from '@/components/VisibilityOption';
+import { VISIBILITY_OPTIONS } from '@/components/VisibilityOption';
 import { PlaceAutocompleteInput } from '@/components/PlaceAutocompleteInput';
-import { MiniBanner } from '@/components/ClubBanner';
+import { BannerRow, ClubBanner, MONTHS } from '@/components/ClubBanner';
 import { BANNER_MODELS } from '@/lib/clubBanners';
 import { PROFILE_COLORS } from '@/lib/profileColors';
+import '@/components/preferenciasPage.css';
 
-const initialState = { error: null };
+const ADMIN_LIMIT = 3;
+const JOIN_MODE_TO_VISIBILITY = { open: 'publico', request: 'solicitud', invite: 'privado' };
 const nameOf = (list, id) => list.find((item) => item.id === id).name;
 
-function Section({ title, description, children }) {
+function toFormData(values) {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(values)) formData.set(key, value);
+  return formData;
+}
+
+function isUrl(text) {
+  try {
+    return Boolean(new URL(text));
+  } catch {
+    return false;
+  }
+}
+
+// Un ajuste: el valor en grande y, al tocarlo, lo que hace falta para
+// cambiarlo ahí mismo. El panel cerrado sigue montado (`hidden`), así no se
+// pierde lo escrito al abrir otro.
+function Setting({ id, open, onToggle, label, value, sub, lead, children }) {
+  const expanded = open === id;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lg)', fontWeight: 600, color: 'var(--text-primary)' }}>
-          {title}
-        </div>
-        {description && (
-          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginTop: 2, lineHeight: 'var(--lh-snug)' }}>
-            {description}
-          </div>
-        )}
-      </div>
-      {children}
+    <div className="cp-setting">
+      <button type="button" className="cp-line" aria-expanded={expanded} aria-controls={`cp-${id}`} onClick={() => onToggle(id)}>
+        {lead}
+        <span>
+          <small>{label}</small>
+          <b>{value}</b>
+          {sub && <span>{sub}</span>}
+        </span>
+        <Icon name="chevron-right" size={24} />
+      </button>
+      <div className="cp-panel" id={`cp-${id}`} hidden={!expanded}>{children}</div>
     </div>
   );
 }
 
-// Link o lugar físico — dos formas de decir "dónde", cada una con su propio
-// campo debajo (ver PreferenciasScreen). Mismo patrón visual que los chips
-// de otras partes de la app, pero con radio nativo (así viaja en el
-// FormData del form como cualquier otro campo, sin JS extra al enviar).
-function MeetingModeOption({ value, current, onChange, icon, label }) {
-  const selected = current === value;
+// La puerta del club: abierta, con timbre o con candado.
+function Door({ kind }) {
   return (
-    <label
-      style={{
-        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer',
-        padding: '10px 12px', borderRadius: 'var(--radius-md)', fontSize: 'var(--fs-xs)', fontWeight: 600,
-        background: selected ? 'var(--accent-50)' : 'var(--surface-card)',
-        border: `1px solid ${selected ? 'var(--accent-500)' : 'var(--border-default)'}`,
-        color: selected ? 'var(--accent-600)' : 'var(--text-secondary)',
-      }}
-    >
-      <input type="radio" name="meetingMode" value={value} checked={selected} onChange={() => onChange(value)} style={{ display: 'none' }} />
-      <Icon name={icon} size={14} />
-      {label}
-    </label>
+    <svg viewBox="0 0 80 100" width="54" aria-hidden="true">
+      <path d="M9 96V6h62v90z" fill="#D8C29A" />
+      {kind === 'publico' ? (
+        <>
+          <path d="M15 12h50v84H15z" fill="#FFD071" />
+          <path d="M34 62h19v24h-19zM38 46h11v14H38zM35 86h3v9h-3zM49 86h3v9h-3z" fill="#A33A16" />
+          <path d="M15 12 31 19v71l-16 6z" fill="var(--pf-bg)" />
+          <path d="M18 24l9 3.500v20L18 47zM18 54h9v28l-9 4z" fill="var(--pf-ink)" opacity=".55" />
+        </>
+      ) : (
+        <>
+          <path d="M19 12h42v84H19z" fill="var(--pf-bg)" />
+          <path d="M25 20h12v24H25zM43 20h12v24H43zM25 52h12v34H25zM43 52h12v34H43z" fill="var(--pf-ink)" opacity=".55" />
+          {kind === 'solicitud' ? (
+            <>
+              <circle cx="40" cy="32" r="9" fill="var(--pf-accent)" />
+              <path d="M36 35.500h8c-1.5-1.5-1-3-1.300-5a2.7 2.7 0 0 0-5.4 0c-.3 2 .2 3.5-1.300 5z" fill="var(--pf-ink)" />
+              <circle cx="56" cy="50" r="2.4" fill="var(--pf-accent)" />
+            </>
+          ) : (
+            <>
+              <path d="M35 49v-5a5 5 0 0 1 10 0v5" fill="none" stroke="var(--pf-accent)" strokeWidth="3" />
+              <rect x="31" y="48" width="18" height="15" rx="2.5" fill="var(--pf-accent)" />
+              <path d="M40 53.500v4.5" stroke="var(--pf-ink)" strokeWidth="3" strokeLinecap="round" />
+            </>
+          )}
+        </>
+      )}
+      <path d="M4 96h72v4H4z" fill="#8F7746" />
+    </svg>
   );
 }
 
-// Una fila por miembro: nombre, insignia de "Administrador" si aplica, y —
-// solo si quien mira la pantalla es administrador — un botón para nombrar o
-// sacar administradores. Nunca se puede sacar el propio rol si eres el único
-// administrador que queda (lo impide el servidor con un mensaje claro).
-function MemberRow({ member, canManage, adminCount, currentUserId }) {
+// Nombrar o sacar a un administrador. Nunca se puede sacar al único que
+// queda: lo impide el servidor con un mensaje claro.
+function RoleButton({ clubId, member, disabled, onError }) {
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState(null);
-  const name = member.profiles?.display_name ?? 'Alguien';
   const isAdminRow = member.role === 'admin';
-  const isSelf = member.profile_id === currentUserId;
-  const blockedByLimit = !isAdminRow && adminCount >= 3;
 
   function toggle() {
-    const formData = new FormData();
-    formData.set('clubId', member.clubId);
-    formData.set('profileId', member.profile_id);
-    setError(null);
+    onError(null);
     startTransition(async () => {
-      const action = isAdminRow ? demoteAdmin : promoteAdmin;
-      const result = await action(formData);
-      if (result?.error) setError(result.error);
+      const result = await (isAdminRow ? demoteAdmin : promoteAdmin)(toFormData({ clubId, profileId: member.profile_id }));
+      if (result?.error) onError(result.error);
     });
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Link href={`/perfil/${member.profile_id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-          <Avatar name={name} src={member.profiles?.avatar_url} size={32} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
-              {name} {isSelf && <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(tú)</span>}
-            </div>
-            {isAdminRow && (
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent-600)', fontWeight: 600 }}>Administrador</div>
-            )}
-          </div>
-        </Link>
-        {canManage && (
-          <Button variant="secondary" size="sm" type="button" onClick={toggle} disabled={pending || blockedByLimit}>
-            {pending ? '...' : isAdminRow ? 'Sacar admin' : 'Hacer admin'}
-          </Button>
-        )}
-      </div>
-      {blockedByLimit && (
-        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>Ya hay 3 administradores — saca a uno antes de agregar otro.</div>
-      )}
-      {error && (
-        <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 8 }}>
-          {error}
-        </div>
-      )}
-    </div>
+    <button type="button" className="cp-btn" onClick={toggle} disabled={pending || disabled} aria-label={`${isAdminRow ? 'Sacar admin' : 'Hacer admin'}: ${memberName(member)}`}>
+      {pending ? '…' : isAdminRow ? 'Sacar admin' : 'Hacer admin'}
+    </button>
   );
 }
 
-const JOIN_MODE_TO_VISIBILITY = { open: 'publico', request: 'solicitud', invite: 'privado' };
+const memberName = (member) => member.profiles?.display_name ?? 'Alguien';
+
+// Quienes administran, en grande, con el lugar que queda libre a la vista. El
+// resto de los integrantes se abre desde ese lugar o, si no hay, desde su
+// propia línea.
+function People({ clubId, roster, isAdmin, currentUserId, open, onToggle }) {
+  const [error, setError] = useState(null);
+  const admins = roster.filter((m) => m.role === 'admin');
+  const others = roster.filter((m) => m.role !== 'admin');
+  const isFull = admins.length >= ADMIN_LIMIT;
+  const hasSlot = isAdmin && !isFull && others.length > 0;
+  const expanded = open === 'gente';
+  const you = (member) => member.profile_id === currentUserId && <i> (tú)</i>;
+  const toggle = { 'aria-expanded': expanded, 'aria-controls': 'cp-gente', onClick: () => onToggle('gente') };
+
+  return (
+    <section className="cp-people">
+      <h2>Administradores <span>{admins.length} de {ADMIN_LIMIT}</span></h2>
+      <div className="cp-admins">
+        {admins.map((member) => (
+          <div key={member.profile_id}>
+            <Link href={`/perfil/${member.profile_id}`}>
+              <Avatar name={memberName(member)} src={member.profiles?.avatar_url} size={76} />
+              <b>{memberName(member)}{you(member)}</b>
+            </Link>
+            {isAdmin && <RoleButton clubId={clubId} member={member} onError={setError} />}
+          </div>
+        ))}
+        {hasSlot && (
+          <button type="button" className="cp-slot" {...toggle}>
+            <span><Icon name="plus" size={28} /></span>
+            <b>Nombrar a alguien más</b>
+          </button>
+        )}
+      </div>
+      {error && <p className="cp-error" role="alert">{error}</p>}
+
+      {others.length > 0 && !hasSlot && (
+        <button type="button" className="cp-line" {...toggle}>
+          <span><small>Otros integrantes</small><b>{others.length} {others.length === 1 ? 'persona' : 'personas'}</b></span>
+          <Icon name="chevron-right" size={24} />
+        </button>
+      )}
+      <div id="cp-gente" className="cp-panel" hidden={!expanded || others.length === 0}>
+        {isAdmin && (
+          <p className="cp-note">
+            {isFull
+              ? 'Ya hay 3 administradores. Saca a uno antes de agregar otro.'
+              : 'Hasta 3 por club, todos con las mismas facultades: editar el club, los capítulos y nombrar a otros administradores.'}
+          </p>
+        )}
+        {others.map((member) => (
+          <div key={member.profile_id} className="cp-member">
+            <Link href={`/perfil/${member.profile_id}`}>
+              <Avatar name={memberName(member)} src={member.profiles?.avatar_url} size={42} />
+              <b>{memberName(member)}{you(member)}</b>
+            </Link>
+            {isAdmin && <RoleButton clubId={clubId} member={member} disabled={isFull} onError={setError} />}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 // Una solicitud pendiente: quién la mandó, su mensaje si escribió uno, y
 // los botones para aprobar o rechazar.
-function JoinRequestRow({ request }) {
+function JoinRequest({ request, onAnswered }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState(null);
-  const [resolved, setResolved] = useState(null); // 'approve' | 'reject' | null
   const name = request.profiles?.display_name ?? 'Alguien';
 
   function respond(decision) {
-    const formData = new FormData();
-    formData.set('requestId', request.id);
-    formData.set('decision', decision);
     setError(null);
     startTransition(async () => {
-      const result = await respondToJoinRequest(formData);
+      const result = await respondToJoinRequest(toFormData({ requestId: request.id, decision }));
       if (result?.error) setError(result.error);
-      else setResolved(decision);
+      else onAnswered(request.id, decision === 'approve' ? `Sumaste a ${name} al club.` : `Rechazaste la solicitud de ${name}.`);
     });
   }
 
-  if (resolved) {
-    return (
-      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', padding: '4px 0' }}>
-        {resolved === 'approve' ? `Sumaste a ${name} al club.` : `Rechazaste la solicitud de ${name}.`}
-      </div>
-    );
-  }
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Avatar name={name} size={32} />
-        <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>{name}</div>
+    <section className="cp-request">
+      <h2><Avatar name={name} size={48} /><span>{name} quiere entrar</span></h2>
+      {request.message && <p>“{request.message}”</p>}
+      <div className="cp-pair">
+        <button type="button" className="cp-btn" onClick={() => respond('reject')} disabled={pending}>Rechazar</button>
+        <button type="button" className="cp-btn is-main" onClick={() => respond('approve')} disabled={pending}>Aceptar</button>
       </div>
-      {request.message && (
-        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)', fontStyle: 'italic' }}>
-          “{request.message}”
-        </div>
-      )}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Button variant="secondary" size="sm" type="button" onClick={() => respond('reject')} disabled={pending}>Rechazar</Button>
-        <Button variant="primary" size="sm" type="button" onClick={() => respond('approve')} disabled={pending}>Aceptar</Button>
+      {error && <p className="cp-error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+// Eliminar el libro o salir del club: qué pasa, y recién ahí el sí.
+function ConfirmPanel({ id, text, error, pending, pendingLabel, label, onCancel, onConfirm }) {
+  return (
+    <div className="cp-confirm" id={`cp-${id}`}>
+      <p>{text}</p>
+      {error && <p className="cp-error" role="alert">{error}</p>}
+      <div className="cp-pair">
+        <button type="button" className="cp-btn" onClick={onCancel}>Cancelar</button>
+        <button type="button" className="cp-btn is-danger" onClick={onConfirm} disabled={pending}>{pending ? pendingLabel : label}</button>
       </div>
-      {error && (
-        <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 8 }}>
-          {error}
-        </div>
-      )}
     </div>
   );
 }
 
-export function PreferenciasScreen({ club, book, clubBookId, isAdmin, currentUserId, members, pendingRequests = [], banner }) {
+// Lo que guarda "Guardar cambios", con los nombres que espera
+// updateClubPreferences.
+const savedValues = (club) => ({
+  clubName: club.name,
+  visibility: JOIN_MODE_TO_VISIBILITY[club.join_mode] ?? (club.is_private ? 'privado' : 'publico'),
+  meetingAt: club.meeting_at ? club.meeting_at.slice(0, 16) : '',
+  meetingMode: club.meeting_mode ?? 'link',
+  meetingLink: club.meeting_link ?? '',
+  meetingPlace: club.meeting_place ?? '',
+});
+
+// Revisado antes de enviar para poder abrir el ajuste que falta: el
+// servidor vuelve a revisar lo mismo.
+function findProblem({ clubName, meetingAt, meetingMode, meetingLink, meetingPlace }) {
+  if (!clubName.trim()) return ['nombre', 'El club necesita un nombre.'];
+  if (!meetingAt) return null;
+  if (meetingMode === 'lugar') return meetingPlace.trim() ? null : ['reunion', 'Pon la dirección o el nombre del lugar de la reunión.'];
+  if (!meetingLink.trim()) return ['reunion', 'Pon el link de la reunión.'];
+  return isUrl(meetingLink.trim()) ? null : ['reunion', 'Pega el link completo, con https:// al comienzo.'];
+}
+
+export function PreferenciasScreen({ club, clubBookId, isAdmin, currentUserId, roster, pendingRequests = [], canChooseBanner }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState(updateClubPreferences, initialState);
-  const [visibility, setVisibility] = useState(JOIN_MODE_TO_VISIBILITY[club.join_mode] ?? (club.is_private ? 'privado' : 'publico'));
-  const [meetingMode, setMeetingMode] = useState(club.meeting_mode ?? 'link');
-  const [confirmLeave, setConfirmLeave] = useState(false);
-  const [leaveError, setLeaveError] = useState(null);
-  const [leavePending, startLeave] = useTransition();
-  const [confirmDeleteBook, setConfirmDeleteBook] = useState(false);
-  const [deleteBookError, setDeleteBookError] = useState(null);
-  const [deleteBookPending, startDeleteBook] = useTransition();
+  const { book, banner } = club;
+  const [saved, setSaved] = useState(() => savedValues(club));
+  const [values, setValues] = useState(saved);
+  const [open, setOpen] = useState(null);
+  const [error, setError] = useState(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const [pending, startSave] = useTransition();
+  const [answered, setAnswered] = useState([]); // [{ id, text }]
+  const [exitError, setExitError] = useState(null);
+  const [exitPending, startExit] = useTransition();
 
-  const memberCount = members.length;
-  const adminCount = members.filter((m) => m.role === 'admin').length;
+  const dirty = isAdmin && Object.keys(values).some((key) => values[key] !== saved[key]);
+  const waiting = pendingRequests.filter((request) => !answered.some((a) => a.id === request.id));
+  const visibility = VISIBILITY_OPTIONS.find((option) => option.value === values.visibility);
+  const { meetingAt, meetingMode } = values;
+  const meetingSub = !meetingAt ? 'Opcional' : meetingMode === 'lugar' ? values.meetingPlace : 'Por link';
 
-  function handleLeave() {
-    const formData = new FormData();
-    formData.set('clubId', club.id);
-    setLeaveError(null);
-    startLeave(async () => {
-      const result = await leaveClub(formData);
-      if (result?.error) setLeaveError(result.error);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  function change(key, value) {
+    setValues((current) => ({ ...current, [key]: value }));
+    setError(null);
+    setJustSaved(false);
+  }
+
+  function toggle(id) {
+    setExitError(null);
+    setOpen((current) => (current === id ? null : id));
+  }
+
+  // Lo que lleva a otra pantalla (la flecha, el banderín, un perfil) avisa
+  // primero si hay algo sin guardar.
+  function guardExit(e) {
+    if (!dirty || !e.target.closest('a[href], .cp-head button')) return;
+    if (window.confirm('Tienes cambios sin guardar. ¿Quieres salir sin guardarlos?')) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function save(e) {
+    e.preventDefault();
+    if (pending || !dirty) return;
+    const problem = findProblem(values);
+    if (problem) {
+      setOpen(problem[0]);
+      setError(problem[1]);
+      return;
+    }
+    setError(null);
+    startSave(async () => {
+      const result = await updateClubPreferences(null, toFormData({ clubId: club.id, ...values }));
+      if (result?.error) {
+        setError(result.error);
+      } else {
+        setSaved(values);
+        setJustSaved(true);
+        setOpen(null);
+      }
     });
   }
 
-  function handleDeleteBook() {
-    const formData = new FormData();
-    formData.set('clubId', club.id);
-    formData.set('clubBookId', clubBookId);
-    setDeleteBookError(null);
-    startDeleteBook(async () => {
-      const result = await deleteClubBook(formData);
-      if (result?.error) setDeleteBookError(result.error);
+  function exitWith(action, data) {
+    setExitError(null);
+    startExit(async () => {
+      const result = await action(toFormData(data));
+      if (result?.error) setExitError(result.error);
     });
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, padding: '20px 18px 24px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <IconButton aria-label="Volver" onClick={() => router.push('/')}>
-          <Icon name="arrow-left" size={18} />
-        </IconButton>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-xl)', fontWeight: 600, color: 'var(--text-primary)' }}>
-          Preferencias
-        </div>
+    <div className="cp" data-pf={banner.color} onClickCapture={guardExit}>
+      <div className="bn-wall">
+        <header className="cw-head cp-head">
+          <IconButton aria-label="Volver" onClick={() => router.push('/')}>
+            <Icon name="arrow-left" size={20} />
+          </IconButton>
+          <h1>Preferencias</h1>
+        </header>
+        {/* El mismo banderín de "Mis clubes de lectura", acá solo para mirar. */}
+        <div inert><BannerRow><ClubBanner club={club} size="wide" currentUserId={currentUserId} /></BannerRow></div>
       </div>
 
-      {/* Lleva a otra pantalla: va antes del formulario para que no se
-          pierda algo a medio escribir. `banner` es null sin la migración 077. */}
-      {isAdmin && banner && (
-        <Link href={`/club/${club.id}/preferencias/banderin`} className="bn-entry">
-          <MiniBanner model={banner.model} color={banner.color} />
-          <span>
-            <b>Banderín del club</b>
-            <span>{nameOf(BANNER_MODELS, banner.model)}, {nameOf(PROFILE_COLORS, banner.color).toLowerCase()}. Lo ven todos los integrantes.</span>
-          </span>
-          <Icon name="chevron-right" size={18} />
-        </Link>
-      )}
+      <div className="cp-sheet">
+        <div role="status">{answered.map((a) => <p key={a.id} className="cp-answered">{a.text}</p>)}</div>
+        {waiting.map((request) => (
+          <JoinRequest key={request.id} request={request} onAnswered={(id, text) => setAnswered((list) => [...list, { id, text }])} />
+        ))}
 
-      {isAdmin ? (
-        <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <input type="hidden" name="clubId" value={club.id} />
-
-          <Section title="El club">
-            <div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Nombre</div>
-              <Input name="clubName" defaultValue={club.name} required />
-            </div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>
-              {memberCount} {memberCount === 1 ? 'miembro' : 'miembros'}
-            </div>
-          </Section>
-
-          <Section
-            title="Quién ve este club"
-            description="Otros clubes que leen el mismo libro ven que hay un club leyéndolo. Esto decide si además ven cómo se llama."
-          >
-            <VisibilityPicker current={visibility} onChange={setVisibility} />
-          </Section>
-
-          <Section title="Próxima reunión" description="Opcional. Si la completas, el club la ve arriba de todo en la pantalla del club.">
-            <div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Fecha y hora</div>
-              <Input type="datetime-local" name="meetingAt" defaultValue={club.meeting_at ? club.meeting_at.slice(0, 16) : ''} />
-            </div>
-
-            <div style={{ display: 'flex', gap: 8 }}>
-              <MeetingModeOption value="link" current={meetingMode} onChange={setMeetingMode} icon="video" label="Link (Zoom, Meet…)" />
-              <MeetingModeOption value="lugar" current={meetingMode} onChange={setMeetingMode} icon="map-pin" label="Lugar físico" />
-            </div>
-
-            {meetingMode === 'lugar' ? (
-              <div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Dirección o nombre del lugar</div>
-                <PlaceAutocompleteInput name="meetingPlace" placeholder="Café Martínez, San Martín 450" defaultValue={club.meeting_place ?? ''} />
-                <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 'var(--lh-snug)' }}>
-                  Con esto se arma un link a Google Maps solo — no hace falta pegar uno tú mismo.
-                </div>
-              </div>
-            ) : (
-              <div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 600 }}>Link de la reunión</div>
-                <Input type="url" name="meetingLink" placeholder="https://meet.google.com/…" defaultValue={club.meeting_link ?? ''} />
-              </div>
-            )}
-          </Section>
-
-          {book && isAdmin && (
-            <Section title="Eliminar libro">
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
-                El título, el autor, la portada y los capítulos se editan ahora desde "Tu camino", tocando el lápiz de la tarjeta del libro.
-              </div>
-              {confirmDeleteBook ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
-                    Se borran para siempre sus capítulos, comentarios, progreso de lectura y preguntas — de todo el club, no solo lo tuyo. No se puede deshacer.
-                  </div>
-                  {deleteBookError && (
-                    <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
-                      {deleteBookError}
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <Button variant="secondary" size="md" type="button" onClick={() => setConfirmDeleteBook(false)}>Cancelar</Button>
-                    <Button variant="primary" size="md" type="button" onClick={handleDeleteBook} disabled={deleteBookPending}>
-                      {deleteBookPending ? 'Eliminando…' : `Sí, eliminar "${book.title}"`}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <Button variant="secondary" size="md" type="button" onClick={() => setConfirmDeleteBook(true)}>
-                    <Icon name="trash-2" size={15} />
-                    Eliminar libro
-                  </Button>
-                </div>
-              )}
-            </Section>
-          )}
-
-          {state?.error && (
-            <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
-              {state.error}
-            </div>
-          )}
-          {state?.saved && !state?.error && (
-            <div style={{ color: 'var(--success)', fontSize: 'var(--fs-xs)', background: 'var(--success-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
-              Cambios guardados.
-            </div>
-          )}
-
-          <Button variant="primary" size="lg" type="submit" disabled={pending}>
-            {pending ? 'Guardando…' : 'Guardar cambios'}
-          </Button>
-        </form>
-      ) : (
-        <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-normal)' }}>
-          Solo los administradores de <strong>{club.name}</strong> pueden cambiar el nombre, la visibilidad, el libro principal y los capítulos.
-        </div>
-      )}
-
-      {isAdmin && (
-        <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Section
-            title={`Solicitudes pendientes${pendingRequests.length > 0 ? ` (${pendingRequests.length})` : ''}`}
-            description="Gente que pidió sumarse a este club porque lo pusiste en modo 'Con solicitud'."
-          >
-            {pendingRequests.length === 0 ? (
-              <div style={{ color: 'var(--text-tertiary)', fontSize: 'var(--fs-sm)', padding: '4px 0' }}>
-                No hay solicitudes esperando respuesta.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {pendingRequests.map((request) => (
-                  <JoinRequestRow key={request.id} request={request} />
+        {isAdmin ? (
+          <form id="cp-form" onSubmit={save} noValidate>
+            <Setting
+              id="reunion" open={open} onToggle={toggle} label="Próxima reunión"
+              lead={<span className="cp-day">{meetingAt ? Number(meetingAt.slice(8, 10)) : <Icon name="calendar-plus" size={46} strokeWidth={1.6} />}</span>}
+              value={meetingAt ? `${MONTHS[Number(meetingAt.slice(5, 7)) - 1]}, ${meetingAt.slice(11, 16)}` : 'Sin fecha'}
+              sub={meetingSub}
+            >
+              <label className="cp-label" htmlFor="cp-fecha">Fecha y hora</label>
+              <input id="cp-fecha" type="datetime-local" value={meetingAt} onChange={(e) => change('meetingAt', e.target.value)} />
+              <div className="cp-modes" role="radiogroup" aria-label="Cómo se juntan">
+                {[['lugar', 'map-pin', 'En un lugar'], ['link', 'video', 'Por link']].map(([mode, icon, label]) => (
+                  <label key={mode}>
+                    <input type="radio" name="meetingMode" checked={meetingMode === mode} onChange={() => change('meetingMode', mode)} />
+                    <span><Icon name={icon} size={17} />{label}</span>
+                  </label>
                 ))}
               </div>
-            )}
-          </Section>
-        </div>
-      )}
+              <div hidden={meetingMode !== 'lugar'}>
+                <label className="cp-label" htmlFor="cp-lugar">Dirección o nombre del lugar</label>
+                <PlaceAutocompleteInput id="cp-lugar" name="meetingPlace" placeholder="Café Martínez, San Martín 450" defaultValue={club.meeting_place ?? ''} onChange={(value) => change('meetingPlace', value)} />
+                <p className="cp-note">Con esto se arma solo un link a Google Maps.</p>
+              </div>
+              <div hidden={meetingMode === 'lugar'}>
+                <label className="cp-label" htmlFor="cp-link">Link de la reunión</label>
+                <input id="cp-link" type="url" placeholder="https://meet.google.com/…" value={values.meetingLink} onChange={(e) => change('meetingLink', e.target.value)} />
+              </div>
+              <p className="cp-note">{meetingAt ? 'El club la ve arriba de todo en su pantalla.' : 'Sin fecha, el club no ve ninguna reunión.'}</p>
+            </Setting>
 
-      <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Section
-          title="Administradores"
-          description={`Hasta 3 por club, todos con las mismas facultades: editar el club, los capítulos y nombrar a otros administradores. ${adminCount}/3 en uso.`}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {members.map((member) => (
-              <MemberRow
-                key={member.profile_id}
-                member={{ ...member, clubId: club.id }}
-                canManage={isAdmin}
-                adminCount={adminCount}
-                currentUserId={currentUserId}
-              />
-            ))}
-          </div>
-        </Section>
-      </div>
+            <Setting
+              id="visibilidad" open={open} onToggle={toggle} label="Quién ve este club" value={visibility.title}
+              sub={saved.visibility === 'solicitud' && waiting.length === 0 && 'No hay solicitudes esperando respuesta'}
+            >
+              <div className="cp-doors" role="radiogroup" aria-label="Quién ve este club">
+                {VISIBILITY_OPTIONS.map((option) => (
+                  <label key={option.value}>
+                    <input type="radio" name="visibility" checked={values.visibility === option.value} onChange={() => change('visibility', option.value)} />
+                    <span><Door kind={option.value} /><b>{option.title}</b></span>
+                  </label>
+                ))}
+              </div>
+              <p className="cp-note" aria-live="polite">{visibility.description}</p>
+            </Setting>
 
-      <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lg)', fontWeight: 600, color: 'var(--text-primary)' }}>
-          Salir del club
-        </div>
-        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-snug)' }}>
-          Dejas de ver el club y su actividad. Tus comentarios y tu progreso quedan guardados por si vuelves a entrar con el link de invitación.
-        </div>
-        {confirmLeave ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {leaveError && (
-              <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', padding: 10 }}>
-                {leaveError}
+            <Setting id="nombre" open={open} onToggle={toggle} label="Nombre" value={values.clubName.trim() || 'Sin nombre'}>
+              <input type="text" aria-label="Nombre del club" value={values.clubName} onChange={(e) => change('clubName', e.target.value)} />
+            </Setting>
+
+            {/* Sin la migración 077 no hay dónde guardarlo. */}
+            {canChooseBanner && (
+              <div className="cp-setting">
+                <Link href={`/club/${club.id}/preferencias/banderin`} className="cp-line">
+                  <span>
+                    <small>Banderín</small>
+                    <b>{nameOf(BANNER_MODELS, banner.model)}, {nameOf(PROFILE_COLORS, banner.color).toLowerCase()}</b>
+                  </span>
+                  <Icon name="chevron-right" size={24} />
+                </Link>
               </div>
             )}
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Button variant="secondary" size="md" onClick={() => setConfirmLeave(false)} type="button">Cancelar</Button>
-              <Button variant="primary" size="md" onClick={handleLeave} disabled={leavePending} type="button">
-                {leavePending ? 'Saliendo…' : 'Sí, salir del club'}
-              </Button>
-            </div>
-          </div>
+          </form>
         ) : (
-          <div>
-            <Button variant="secondary" size="md" onClick={() => setConfirmLeave(true)} type="button">
-              <Icon name="log-out" size={15} />
-              Salir de {club.name}
-            </Button>
-          </div>
+          <p className="cp-readonly">
+            Solo los administradores de <b>{club.name}</b> pueden cambiar el nombre, el banderín, la visibilidad, la reunión, el libro y los capítulos.
+          </p>
+        )}
+
+        <People clubId={club.id} roster={roster} isAdmin={isAdmin} currentUserId={currentUserId} open={open} onToggle={toggle} />
+
+        <div className="cp-pair cp-exits">
+          {book && isAdmin && (
+            <button type="button" className="cp-btn is-warn" aria-expanded={open === 'eliminar'} onClick={() => toggle('eliminar')}>
+              <Icon name="trash-2" size={17} />Eliminar libro
+            </button>
+          )}
+          <button type="button" className="cp-btn is-warn" aria-expanded={open === 'salir'} onClick={() => toggle('salir')}>
+            <Icon name="log-out" size={17} />Salir del club
+          </button>
+        </div>
+        {open === 'eliminar' && (
+          <ConfirmPanel
+            id="eliminar"
+            text={<>Se borran para siempre los capítulos, comentarios, progreso de lectura y preguntas de <b>{book?.title}</b>, de todo el club, no solo lo tuyo. No se puede deshacer. Si solo quieres corregir el título, el autor o la portada, toca el lápiz del libro en “Tu camino”.</>}
+            error={exitError} pending={exitPending} pendingLabel="Eliminando…" label="Sí, eliminar"
+            onCancel={() => toggle('eliminar')}
+            onConfirm={() => exitWith(deleteClubBook, { clubId: club.id, clubBookId })}
+          />
+        )}
+        {open === 'salir' && (
+          <ConfirmPanel
+            id="salir"
+            text={<>Dejas de ver <b>{club.name}</b> y su actividad. Tus comentarios y tu progreso quedan guardados por si vuelves a entrar con el link de invitación.</>}
+            error={exitError} pending={exitPending} pendingLabel="Saliendo…" label="Sí, salir"
+            onCancel={() => toggle('salir')}
+            onConfirm={() => exitWith(leaveClub, { clubId: club.id })}
+          />
         )}
       </div>
+
+      {(dirty || justSaved) && (
+        <div className="cp-save">
+          <p role={error ? 'alert' : 'status'} className={error ? 'is-error' : undefined}>{error ?? (dirty ? 'Tienes cambios sin guardar' : 'Cambios guardados.')}</p>
+          {dirty && <button type="submit" form="cp-form" className="cp-btn is-main" disabled={pending}>{pending ? 'Guardando…' : 'Guardar cambios'}</button>}
+        </div>
+      )}
     </div>
   );
 }
