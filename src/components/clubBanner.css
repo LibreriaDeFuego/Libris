@@ -75,7 +75,7 @@
   mask: var(--masks);
 }
 /* Trama, pliegues y luz, encima del color y de los cordones. */
-.bn-fabric::after, .bn[data-model="bordado"] .bn-name {
+.bn {
   --light: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, .06) 5%, rgba(255, 233, 184, .13) 30%, rgba(0, 0, 0, .05) 75%, rgba(0, 0, 0, .26));
   --folds: linear-gradient(90deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, .08) 5%, rgba(255, 255, 255, .14) 11%, rgba(0, 0, 0, .05) 19%, rgba(0, 0, 0, .24) 27%, rgba(255, 255, 255, .07) 34%, rgba(255, 255, 255, .1) 47%, rgba(0, 0, 0, .04) 58%, rgba(0, 0, 0, .2) 68%, rgba(255, 255, 255, .13) 75.5%, rgba(0, 0, 0, .06) 84%, rgba(0, 0, 0, .12) 93%, rgba(0, 0, 0, .42));
   --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Cpath d='M0 .5h2M2 2.5h2' stroke='%23fff' stroke-opacity='.13'/%3E%3Cpath d='M0 1.5h2M2 3.5h2M.5 2v2M2.5 0v2' stroke='%23000' stroke-opacity='.16'/%3E%3C/svg%3E");
@@ -179,6 +179,8 @@
   .cc .bn-text b { -webkit-line-clamp: 2; }
   .cc .bn-book { box-sizing: border-box; height: 100%; display: flex; align-items: center; }
   .cc .bn-cover { width: auto; height: min(100%, calc(280 * var(--u))); aspect-ratio: 158 / 234; }
+  /* El cordón va por encima de la portada: le deja su lugar. */
+  .cc .bn-cover[data-mount="cordon"] { width: auto; height: min(87%, calc(248 * var(--u))); margin-top: 0; translate: 0 6.5%; }
 }
 
 /* ---------- A lo ancho ---------- */

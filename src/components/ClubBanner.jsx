@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { Avatar } from '@/design-system/components/core/Avatar.jsx';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { BookCover } from '@/components/LibraryShelf';
+import { BookMount } from '@/components/BookMount';
 import { ClubMembersModal } from '@/components/ClubMembersModal';
 import { MeetingInfoModal } from '@/components/MeetingInfoModal';
 import { FILL, useHold } from '@/components/useHold';
-import { medalOf } from '@/lib/clubBanners';
+import { medalOf, mountOf } from '@/lib/clubBanners';
 import '@/components/profileColors.css';
 import '@/components/clubBanner.css';
 import '@/components/medallas.css';
@@ -177,7 +178,7 @@ export function ClubBanner({ club, size, currentUserId, onHold }) {
           <h2 className={`bn-name${club.name.length > 24 ? ' is-long' : ''}`}><Link href={`/club/${club.id}`}><span>{club.name}</span></Link>{banner.model === 'bordado' && <span className="bn-band" />}</h2>
 
           <div className="bn-book">
-            {book ? <div className="bn-cover"><BookCover book={book} /></div> : <p>Este club no eligió un libro todavía.</p>}
+            {book ? <div className="bn-cover" data-mount={mountOf(banner).id}><BookCover book={book} /><BookMount id={mountOf(banner).id} /></div> : <p>Este club no eligió un libro todavía.</p>}
           </div>
 
           {club.meeting_at && (

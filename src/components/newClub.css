@@ -117,14 +117,18 @@
 .be .nc-error { margin-top: 12px !important; }
 .be-banner { position: relative; width: clamp(178px, (100dvh - 335px) / 1.62, 270px); }
 @media (max-height: 660px) { .be .bn-who { display: none; } }
-/* Con la medalla son tres: más angostos, con las flechas bajo el nombre, y
-   antes de la explicación para que se vean sin bajar. */
+/* Con la medalla y el libro son cuatro: de a dos por fila, y antes de la
+   explicación para que se vean sin bajar. */
 .be .nc-form { display: flex; flex-direction: column; }
-.be .nc-choosers.is-three { order: -1; gap: 8px; margin: 0 12px 14px; }
-.be .bn-row:has(~ .is-three) { order: -2; margin-bottom: 24px; }
-.is-three .nc-chooser { flex-wrap: wrap; justify-content: space-evenly; padding-top: 9px; border-radius: 18px; }
-.is-three .nc-chooser > span { order: -1; flex-basis: 100%; font-size: 15px; }
-.is-three .nc-chooser button { height: 44px; }
+.be .nc-choosers.is-many { order: -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 12px 14px; }
+.be .bn-row:has(~ .is-many) { order: -2; margin-bottom: 24px; }
+.is-many .nc-chooser button { height: 48px; }
+.is-many .nc-chooser > span { margin: 0 -8px; font-size: 15px; }
+@media (max-height: 600px) {
+  .be-banner { width: 164px; }
+  .be .bn-row:has(~ .is-many) { margin-bottom: 12px; }
+  .is-many .nc-chooser button { height: 44px; }
+}
 .be-touch { position: absolute; z-index: 2; inset: 0 0 45%; }
 .be .nc-dots { right: -22px; }
 /* Lo que .nc les cambia a los botones y a la letra chica del banderín. */

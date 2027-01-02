@@ -13,8 +13,8 @@ import { ClubCarousel } from '@/components/ClubCarousel';
 const HINT_KEY = 'libris_aviso_decorar';
 
 // `canChooseBanner`: sin la migración 077 no hay dónde guardar lo elegido
-// (`canChooseMedal`, la 079).
-export function MisClubesScreen({ clubs, currentUserId, canChooseBanner, canChooseMedal }) {
+// (`canChooseMedal`, la 079; `canChooseMount`, la 080).
+export function MisClubesScreen({ clubs, currentUserId, canChooseBanner, canChooseMedal, canChooseMount }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [active, setActive] = useState(0);
   const router = useRouter();
@@ -49,7 +49,7 @@ export function MisClubesScreen({ clubs, currentUserId, canChooseBanner, canChoo
     else window.history.replaceState(null, '', '/');
   }
 
-  if (editing) return <BannerEditor key={editing.id} club={editing} canChooseMedal={canChooseMedal} currentUserId={currentUserId} onClose={closeEditor} />;
+  if (editing) return <BannerEditor key={editing.id} club={editing} canChooseMedal={canChooseMedal} canChooseMount={canChooseMount} currentUserId={currentUserId} onClose={closeEditor} />;
 
   return (
     <div className="cw">

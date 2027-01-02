@@ -8,11 +8,12 @@ import { saveClubBanner } from '@/app/actions/clubs';
 import '@/components/newClub.css';
 
 // "Decorar", desde "Mis clubes de lectura": quien administra cambia el modelo,
-// el color y la medalla de su banderín (migraciones 077 y 079) con los gestos de "Crear club".
+// el color, la medalla y el montaje del libro de su banderín (migraciones 077,
+// 079 y 080) con los gestos de "Crear club".
 // Nada se guarda hasta tocar el botón; `onClose` vuelve a la lista.
-export function BannerEditor({ club, canChooseMedal, currentUserId, onClose }) {
-  // Sin libro no hay medalla que mostrar.
-  const { model, color, medal, swipe, dots, choosers } = useBannerChoice(club.banner, { withMedal: canChooseMedal && Boolean(club.book) });
+export function BannerEditor({ club, canChooseMedal, canChooseMount, currentUserId, onClose }) {
+  // Sin libro no hay ni medalla ni montaje que mostrar.
+  const { model, color, medal, mount, swipe, dots, choosers } = useBannerChoice(club.banner, { withMedal: canChooseMedal && Boolean(club.book), withMount: canChooseMount && Boolean(club.book) });
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -27,7 +28,7 @@ export function BannerEditor({ club, canChooseMedal, currentUserId, onClose }) {
   function save() {
     setError(null);
     startTransition(async () => {
-      const result = await saveClubBanner({ clubId: club.id, model, color, ...(canChooseMedal && { medal }) });
+      const result = await saveClubBanner({ clubId: club.id, model, color, ...(canChooseMedal && { medal }), ...(canChooseMount && { mount }) });
       if (result?.error) setError(result.error);
       else setSaved(true);
     });
@@ -49,7 +50,7 @@ export function BannerEditor({ club, canChooseMedal, currentUserId, onClose }) {
       <div className="nc-form">
         <BannerRow>
           <div className="nc-banner be-banner" {...swipe}>
-            <div inert><ClubBanner club={{ ...club, banner: { model, color, medal } }} size="big" currentUserId={currentUserId} /></div>
+            <div inert><ClubBanner club={{ ...club, banner: { model, color, medal, mount } }} size="big" currentUserId={currentUserId} /></div>
             <div className="be-touch" data-swipe-y>{dots}</div>
           </div>
         </BannerRow>

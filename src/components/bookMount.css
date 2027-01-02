@@ -1,0 +1,61 @@
+/* Cómo va puesto el libro en el banderín (BookMount.jsx, migración 080). Todo
+   va en % de la portada, que cambia de tamaño con la pantalla. Lo que es de
+   tela usa el color, la trama y los pliegues del propio banderín (`.bn`, en
+   clubBanner.css): por eso se confunde con él. */
+
+/* El texto de abajo queda por encima de la tela que sobresale. */
+.bn-cover[data-mount] { isolation: isolate; }
+.bn-book:has([data-mount]) ~ .bn-text { position: relative; }
+
+/* Los pliegues del banderín siguen sobre la portada, alineados con los de
+   atrás: miden lo que el banderín y van centrados, como el libro. */
+.bn { --fold-x: 50%; }
+.bn.is-wide { --fold-x: calc(-24 * var(--u)); }
+.bm-folds { position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: var(--folds) var(--fold-x) 0 / 100cqw 100%; opacity: .58; }
+.bm-cloth { background: var(--weave), var(--pf-bg); }
+
+/* ---------- Puntas: la tela sujeta las esquinas ---------- */
+.bn-cover:is([data-mount="puntas"], [data-mount="dos"]) { border-radius: 2px; box-shadow: 0 1px 1px rgba(0, 0, 0, .45), 2px 4px 6px rgba(0, 0, 0, .34), 5px 10px 18px rgba(0, 0, 0, .3); }
+.bm-corner { position: absolute; z-index: 2; width: 21%; aspect-ratio: 1; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .75)); }
+[data-mount="dos"] .bm-corner { width: 29%; }
+.bm-corner i {
+  position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(135deg, transparent 46.6%, rgba(255, 255, 255, .3) 48.8%, rgba(0, 0, 0, .25) 50%), linear-gradient(135deg, rgba(0, 0, 0, .12), rgba(255, 255, 255, .1) 44%), var(--weave), var(--pf-bg);
+}
+.bm-corner.is-tl { left: -3.2%; top: -2.2%; }
+.bm-corner.is-tr { right: -3.2%; top: -2.2%; transform: scaleX(-1); }
+.bm-corner.is-bl { left: -3.2%; bottom: -2.2%; transform: scaleY(-1); }
+.bm-corner.is-br { right: -3.2%; bottom: -2.2%; transform: scale(-1); }
+
+/* ---------- Cordón: cuelga de un botón dorado ---------- */
+.bn-cover[data-mount="cordon"] { width: calc(138 * var(--u)); height: calc(204 * var(--u)); margin-top: calc(30 * var(--u)); }
+.cc .bn-cover[data-mount="cordon"] { margin-top: 0; }
+.bn.is-wide .bn-cover[data-mount="cordon"] { width: calc(94 * var(--u)); height: calc(139 * var(--u)); margin: calc(21 * var(--u)) calc(7 * var(--u)) 4px; }
+.bm-cord { position: absolute; z-index: 2; left: 0; bottom: calc(100% - 1.5px); width: 100%; aspect-ratio: 158 / 34; filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, .55)); }
+.bm-cord svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
+.bm-cord path { vector-effect: non-scaling-stroke; stroke: #5E3A0B; stroke-width: 2.8px; }
+.bm-cord path:nth-child(2) { stroke: #EBC468; stroke-width: 1.9px; }
+.bm-cord path:nth-child(3) { stroke: #7A4E14; stroke-width: 1.9px; stroke-dasharray: .7 1.7; }
+.bm-cord i { position: absolute; left: 45.8%; top: 0; width: 8.4%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #FFF6D2, #E9BE5E 32%, #A26F1F 70%, #6A420D); }
+
+/* ---------- Ranura: el libro entra en un corte de la tela ---------- */
+.bn-cover[data-mount="ranura"] { border-radius: 2px 4px 4px 0; box-shadow: 1px 0 0 #E9DFC6, 2px 0 0 #B9AC8C, 3px 0 0 #F2E9D2, 0 0 2px rgba(0, 0, 0, .6), 6px 2px 7px rgba(0, 0, 0, .4), 11px 3px 18px rgba(0, 0, 0, .34); }
+/* Se desvanece en los bordes, para que no se note dónde empieza. */
+.bm-slit {
+  position: absolute; z-index: 2; left: -14%; right: -14%; top: 77%; height: 34%;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(#000 72%, transparent); -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent) intersect, linear-gradient(#000 72%, transparent);
+}
+.bm-slit span { position: absolute; inset: 0; filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, .6)) drop-shadow(0 -3px 4px rgba(0, 0, 0, .5)); }
+.bm-slit i { position: absolute; inset: 0; clip-path: polygon(0 16%, 20% 22%, 40% 28.5%, 60% 35.8%, 80% 43.5%, 100% 52%, 100% 100%, 0 100%); background: var(--folds) var(--fold-x) 0 / 100cqw 100%, var(--weave), var(--pf-bg); }
+.is-wide .bm-slit i { background-position: calc(-8.9 * var(--u)) 0, 0 0, 0 0; }
+.bm-slit svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-opacity: .34; stroke-width: 1.1px; }
+.bm-slit path { vector-effect: non-scaling-stroke; }
+
+/* ---------- Relieve: la tela se levanta alrededor de la portada ---------- */
+.bn-cover[data-mount="relieve"] { transform: scale(.93); border-radius: 2px; box-shadow: none; }
+.bn-cover[data-mount="relieve"]::after { z-index: 1; background: linear-gradient(115deg, rgba(255, 255, 255, .13), transparent 32%); box-shadow: inset 0 4px 6px rgba(0, 0, 0, .6), inset 3px 0 5px rgba(0, 0, 0, .4), inset -1px 0 3px rgba(0, 0, 0, .3); }
+.bm-rim {
+  position: absolute; z-index: -1; inset: -4.2% -6.2%; border-radius: calc(9 * var(--u));
+  box-shadow: inset 0 calc(2.5 * var(--u)) calc(3 * var(--u)) rgba(255, 255, 255, .34), inset calc(2 * var(--u)) 0 calc(3 * var(--u)) rgba(255, 255, 255, .14), inset 0 calc(-3 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, .5), inset calc(-2 * var(--u)) 0 calc(4 * var(--u)) rgba(0, 0, 0, .34), 0 2px 3px rgba(0, 0, 0, .45), 0 7px 12px rgba(0, 0, 0, .34);
+}
