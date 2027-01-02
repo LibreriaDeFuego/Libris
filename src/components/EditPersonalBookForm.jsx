@@ -49,12 +49,12 @@ export function EditPersonalBookForm({ book, onClose }) {
         <Input placeholder="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
         <Input placeholder="Autor (opcional)" value={author} onChange={(e) => setAuthor(e.target.value)} />
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <label style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)' }}>Empezaste</span>
             <Input type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
           </label>
-          <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <label style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-tertiary)' }}>Terminaste</span>
             <Input type="date" value={finishedAt} onChange={(e) => setFinishedAt(e.target.value)} />
           </label>
