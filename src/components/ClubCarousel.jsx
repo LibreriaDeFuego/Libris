@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '@/design-system/components/core/Icon.jsx';
-import { BannerRow, ClubBanner, DecorateButton } from '@/components/ClubBanner';
+import { BannerRow, ClubBanner } from '@/components/ClubBanner';
 
 const LAST_KEY = 'libris_ultimo_club';
 // Con más clubes, los puntitos no caben entre las flechas: se dice cuál va.
@@ -53,24 +53,19 @@ export function ClubCarousel({ clubs, currentUserId, canDecorate, onDecorate }) 
 
   return (
     <>
-      {/* Arriba de los banderines: abajo quedaría fuera de la pantalla en
-          casi cualquier teléfono. */}
-      <div className="cc-nav" role="group" aria-label="Cambiar de club">
-        <span className="cc-steps">
-          <button type="button" aria-label="Club anterior" disabled={active === 0} onClick={() => goTo(active - 1)}><Icon name="chevron-left" size={22} /></button>
-          {clubs.length <= MAX_DOTS
-            ? <span className="cc-dots" role="img" aria-label={`Club ${active + 1} de ${clubs.length}`}>{clubs.map((club, i) => <i key={club.id} className={i === active ? 'is-on' : undefined} />)}</span>
-            : <span>{active + 1} de {clubs.length}</span>}
-          <button type="button" aria-label="Club siguiente" disabled={active === clubs.length - 1} onClick={() => goTo(active + 1)}><Icon name="chevron-right" size={22} /></button>
-        </span>
-        {/* Escondido y no quitado: las flechas no se corren al pasar por un
-            club que no se administra. */}
-        {clubs.some(canDecorate) && <DecorateButton hidden={!canDecorate(clubs[active])} onClick={() => onDecorate(clubs[active])} />}
-      </div>
       <div className="cc no-scrollbar" ref={scrollRef} onScroll={handleScroll} onClickCapture={centerNeighbor}>
         <BannerRow>
-          {clubs.map((club) => <ClubBanner key={club.id} club={club} size="big" currentUserId={currentUserId} />)}
+          {clubs.map((club, i) => (
+            <ClubBanner key={club.id} club={club} size="big" currentUserId={currentUserId} onHold={i === active && canDecorate(club) ? () => onDecorate(club) : undefined} />
+          ))}
         </BannerRow>
+      </div>
+      <div className="cc-nav" role="group" aria-label="Cambiar de club">
+        <button type="button" aria-label="Club anterior" disabled={active === 0} onClick={() => goTo(active - 1)}><Icon name="chevron-left" size={22} /></button>
+        {clubs.length <= MAX_DOTS
+          ? <span className="cc-dots" role="img" aria-label={`Club ${active + 1} de ${clubs.length}`}>{clubs.map((club, i) => <i key={club.id} className={i === active ? 'is-on' : undefined} />)}</span>
+          : <span>{active + 1} de {clubs.length}</span>}
+        <button type="button" aria-label="Club siguiente" disabled={active === clubs.length - 1} onClick={() => goTo(active + 1)}><Icon name="chevron-right" size={22} /></button>
       </div>
     </>
   );

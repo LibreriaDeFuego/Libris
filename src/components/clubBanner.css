@@ -148,16 +148,9 @@
 /* El ancho deja asomar a los vecinos. */
 .cc .bn { flex: none; width: calc(100cqw - 78px); scroll-snap-align: center; }
 .cc .bn-people { min-height: 44px; }
-.cc-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 16px 30px; color: #FFF8EC; font: 700 16px/1 var(--font-body); }
-.cc-steps button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 248, 236, .2); color: inherit; cursor: pointer; }
-.cc-steps button:disabled { opacity: .35; cursor: default; }
-.cc-nav:has(.cw-decorate) { justify-content: space-between; flex-wrap: wrap; }
-.cc-steps { display: flex; align-items: center; gap: 10px; }
-.cw-decorate { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 17px 0 14px; border: 0; border-radius: 99px; background: #FFC93F; color: #1B1512; font: 700 16px/1 var(--font-body); cursor: pointer; }
-.cw-decorate[hidden] { display: flex; visibility: hidden; }
-/* Los controles van entre el título y el palo. */
-.cw-title:has(+ :is(.cc-nav, .cw-decorate)) { margin: 14px 16px 12px; }
-.cw > .cw-decorate { align-self: flex-end; flex: none; margin: 0 16px 30px; }
+.cc-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 16px 14px; color: #FFF8EC; font: 700 16px/1 var(--font-body); }
+.cc-nav button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 248, 236, .2); color: inherit; cursor: pointer; }
+.cc-nav button:disabled { opacity: .35; cursor: default; }
 .cc-dots { display: flex; gap: 8px; }
 .cc-dots i { width: 9px; height: 9px; border-radius: 9px; background: currentColor; opacity: .45; transition: width .18s; }
 .cc-dots .is-on { width: 26px; opacity: 1; }
@@ -186,3 +179,21 @@
 .bn.is-wide[data-model="bordado"] .bn-name a { min-height: calc(52 * var(--u)); font-size: calc(28 * var(--u)); }
 .bn.is-wide[data-model="bordado"] .bn-date { grid-area: text; margin-top: 0; }
 .bn.is-wide[data-model="bordado"].has-date .bn-text { padding-right: calc(62 * var(--u)); min-height: calc(62 * var(--u)); box-sizing: border-box; }
+
+/* ---------- Mantener apretado para decorar (useHold.js) ---------- */
+.bn.can-hold, .bn.can-hold * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.bn { transform-origin: 50% 0; transition: transform .2s; }
+.bn.is-holding { transform: scale(.965); animation: bn-sway .5s ease-in-out .1s infinite alternate; }
+@keyframes bn-sway { from { rotate: -.9deg; } to { rotate: .9deg; } }
+.bn-hold { position: absolute; z-index: 4; left: 50%; top: 45%; width: 92px; height: 92px; margin: -46px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #FFF8EC; color: #1B1512; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+.bn-hold > svg:first-child { position: absolute; inset: 0; transform: rotate(-90deg); }
+.bn-hold circle { fill: none; stroke: #F0A500; stroke-width: 10; stroke-dasharray: 100; animation: bn-fill linear both; }
+@keyframes bn-fill { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.bn-key { position: absolute; z-index: 4; left: 50%; top: 12px; transform: translateX(-50%); min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #FFC93F; color: #1B1512; font: 700 16px/1 var(--font-body); white-space: nowrap; }
+.bn-key:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.cw-hint { position: sticky; z-index: 3; bottom: calc(82px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 10px 6px 10px 16px; border-radius: 16px; background: #FFF8EC; color: #1B1512; font-size: 15px; line-height: 1.3; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+.cw-hint > svg { flex: none; }
+.cw-hint p { flex: 1; margin: 0; }
+.cw-hint b { display: block; font-size: 16px; }
+.cw-hint button { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: inherit; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .bn.is-holding { transform: none; animation: none; } }

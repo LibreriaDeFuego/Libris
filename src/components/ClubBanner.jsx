@@ -7,6 +7,7 @@ import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { BookCover } from '@/components/LibraryShelf';
 import { ClubMembersModal } from '@/components/ClubMembersModal';
 import { MeetingInfoModal } from '@/components/MeetingInfoModal';
+import { FILL, useHold } from '@/components/useHold';
 import '@/components/profileColors.css';
 import '@/components/clubBanner.css';
 
@@ -122,16 +123,23 @@ export function BannerRow({ children }) {
   return <div className="bn-row"><span className="bn-pole" aria-hidden="true" />{children}</div>;
 }
 
-// Abre BannerEditor: cambiar el modelo y el color, solo para quien administra.
-export function DecorateButton(props) {
-  return <button type="button" className="cw-decorate" {...props}><Icon name="paintbrush" size={18} />Decorar</button>;
+// El anillo que se llena mientras se mantiene apretado el banderín.
+function HoldRing() {
+  return (
+    <span className="bn-hold" aria-hidden="true">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" pathLength="100" style={{ animationDuration: `${FILL}ms` }} /></svg>
+      <Icon name="paintbrush" size={34} />
+    </span>
+  );
 }
 
 // Un club de "Mis clubes de lectura". `size`: 'big' (la lista) o
 // 'wide' (a lo ancho, arriba de Preferencias). Todo el
 // banderín lleva al club —el link del nombre se estira por encima— menos los
-// integrantes y la reunión, que abren su ventana.
-export function ClubBanner({ club, size, currentUserId }) {
+// integrantes y la reunión, que abren su ventana. Con `onHold`, mantenerlo
+// apretado lo llama; con teclado, un botón que solo se ve al llegar a él.
+export function ClubBanner({ club, size, currentUserId, onHold }) {
+  const { holding, handlers } = useHold(onHold);
   const [membersOpen, setMembersOpen] = useState(false);
   const [meetingInfoOpen, setMeetingInfoOpen] = useState(false);
   const { book, members, banner } = club;
@@ -141,7 +149,8 @@ export function ClubBanner({ club, size, currentUserId }) {
   return (
     <>
       <section
-        className={`bn is-${size}${book ? '' : ' is-empty'}${club.meeting_at ? ' has-date' : ''}`}
+        className={`bn is-${size}${book ? '' : ' is-empty'}${club.meeting_at ? ' has-date' : ''}${onHold ? ' can-hold' : ''}${holding ? ' is-holding' : ''}`}
+        {...handlers}
         data-pf={banner.color}
         data-model={banner.model}
         style={hemStyle(banner.model)}
@@ -180,6 +189,8 @@ export function ClubBanner({ club, size, currentUserId }) {
           )}
         </div>
         {book && <Medal club={club} />}
+        {holding && <HoldRing />}
+        {onHold && <button type="button" className="bn-key" onClick={onHold}>Decorar el banderín</button>}
       </section>
 
       {membersOpen && (
