@@ -1,0 +1,40 @@
+/* "Decorar mi biblioteca" (DecorarScreen.jsx): arriba, una repisa de
+   verdad (.lb, libraryPage.css); abajo, las opciones sobre crema. */
+.app-col.app-col:has(.ld) { --t-end: #FFF8EC; }
+.ld { --text: #23170F; background: #FFF8EC; color: var(--text); }
+/* Al bajar se queda la repisa y solo se va el título (66px). */
+.ld-preview { position: sticky; top: -62px; z-index: 3; box-shadow: 0 6px 14px rgba(35, 23, 15, .22); }
+@media (max-height: 560px) { .ld-preview { position: static; } }
+.ld-preview .lb { padding-bottom: 8px; }
+.ld-head { padding: 11px 16px 0; }
+.ld-head h1 { margin: 0; font: 400 min(27px, 7cqw)/1.05 var(--font-display); }
+.ld-preview .lb-group { margin-top: 12px; }
+.ld-preview .lb-row { padding-bottom: 46px; }
+
+.ld-options { padding: 4px 16px 28px; }
+.ld-options fieldset { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+.ld-options legend { width: 100%; margin-bottom: 10px; padding: 0; display: flex; align-items: baseline; justify-content: space-between; font: 400 23px/1.1 var(--font-display); }
+.ld-options legend small { font: 400 14px/1.2 var(--font-body); }
+.ld-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
+.ld-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ld-colors { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.ld-option { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ld-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ld-tile { display: block; height: 76px; padding: 0; border-radius: 8px; overflow: hidden; }
+.ld-option .ld-tile { background: var(--pf-bg); }
+.ld-tile.is-ornament { --col: 70px; height: 100px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+.ld-tile.is-shelf { --tall: 20px; }
+.ld-tile.is-shelf .lb-row { --col: 0px; margin: 0 12px; }
+.ld-tile .lb-wall { inset: 0; }
+.ld-name { display: block; margin-top: 7px; font-size: 14px; line-height: 1.2; text-align: center; }
+.ld-colors .ld-option { height: 44px; display: flex; align-items: center; justify-content: center; }
+.ld-dot { width: min(34px, 76%); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(135deg, var(--pf-bg) 50%, var(--pf-accent) 50%); }
+.ld-option :checked + span { box-shadow: 0 0 0 2px #FFF8EC, 0 0 0 5px #D1341A; }
+.ld-option :checked ~ .ld-name { font-weight: 700; }
+.ld-option :focus-visible + span { outline: 3px solid var(--text); outline-offset: 6px; }
+.ld-error { margin: 18px 0 0; color: #B3200C; font-size: 15px; font-weight: 600; }
+.ld-actions { display: flex; gap: 10px; margin-top: 26px; }
+.ld-actions button { flex: 1; min-height: 50px; border: 1.5px solid var(--text); border-radius: 8px; background: none; color: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.ld-actions .is-main { background: var(--text); color: #FFF8EC; }
+.ld-actions button:disabled { opacity: .6; }
+.ld-actions button:focus-visible { outline: 3px solid #D1341A; outline-offset: 2px; }

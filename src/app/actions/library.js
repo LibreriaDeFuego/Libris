@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/requireUser';
 import { friendlyDbError } from '@/lib/friendlyError';
+import { isLibraryDecor } from '@/lib/libraryDecor';
+import { isProfileColor } from '@/lib/profileColors';
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024; // mismo límite que el bucket (migración 046).
 const COVER_EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -176,5 +178,23 @@ export async function deletePersonalBook(bookId) {
 
   revalidatePath('/perfil');
   revalidatePath('/perfil/biblioteca');
+  return { error: null };
+}
+
+// Guarda lo elegido en "Decorar mi biblioteca" (migración 076). El color es
+// el del Perfil (migración 075) y solo viaja si la persona lo cambió.
+export async function saveLibraryDecor({ paper, shelf, ornaments, color }) {
+  const supabase = await createClient();
+  const user = await requireUser(supabase);
+
+  if (!isLibraryDecor({ paper, shelf, ornaments })) return { error: 'Elige un papel, una repisa y dos adornos.' };
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({ library_paper: paper, library_shelf: shelf, library_ornaments: ornaments, ...(isProfileColor(color) && { profile_color: color }) })
+    .eq('id', user.id);
+  if (error) return { error: friendlyDbError(error) };
+
+  revalidatePath('/', 'layout');
   return { error: null };
 }

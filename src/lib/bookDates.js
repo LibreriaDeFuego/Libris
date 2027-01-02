@@ -34,3 +34,15 @@ export function finishedYear(book) {
   if (!book.finished_at) return null;
   return parseDateOnly(book.finished_at).getFullYear();
 }
+
+// Las repisas de Mi biblioteca, una por año. Con fecha de inicio y sin la de fin, se está leyendo;
+// sin ninguna de las dos no se sabe, y va al final.
+export function groupBooks(books) {
+  const groups = new Map();
+  for (const book of books) {
+    const label = finishedYear(book)?.toString() ?? (book.started_at ? 'Leyendo ahora' : 'Sin fecha');
+    groups.set(label, [...(groups.get(label) ?? []), book]);
+  }
+  const rank = (label) => (label === 'Leyendo ahora' ? Infinity : label === 'Sin fecha' ? -Infinity : Number(label));
+  return [...groups].sort(([a], [b]) => (rank(a) < rank(b) ? 1 : -1));
+}

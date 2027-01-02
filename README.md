@@ -224,8 +224,15 @@ Cada perfil tiene foto (bucket `avatars`, igual de público que las portadas de 
 **Mi biblioteca como un librero** — `BibliotecaScreen` muestra los libros parados en repisas: primero "Leyendo ahora" (con fecha de inicio y sin la de fin), después una repisa por año en que se terminaron y al final "Sin fecha". Las acciones son las de siempre: agregar, filtrar, editar al tocar un libro, quitar los agregados a mano y el Recuento del año.
 
   - La pantalla toma el color del Perfil de su dueño (`getProfileColor`), así que la de otra persona se ve con el suyo. Las ocho combinaciones viven en `profileColors.css`, que comparten el Perfil y la biblioteca; no hizo falta ninguna migración.
-  - Lo que se ve está en tres piezas que se pueden cambiar por separado: la pared (`.lb`) y la repisa (`.lb-board`) en `libraryPage.css`, y los adornos en `libraryDecor.jsx`. Un adorno es un SVG apoyado en su borde de abajo que usa las variables `--pf-*`, y por eso combina con los ocho colores.
-  - La última repisa de cada año, si no está llena, se completa con una planta; el gato aparece una sola vez, en la primera que tiene un solo libro. Un libro sin portada (o con la portada rota) muestra su título sobre el color del perfil.
+  - Lo que se ve está en tres piezas que se pueden cambiar por separado: la pared (`.lb`) y la repisa (`.lb-board`) en `libraryPage.css`, y los adornos en `libraryOrnaments.jsx`. Un adorno es un SVG apoyado en su borde de abajo que usa las variables `--pf-*`, y por eso combina con los ocho colores.
+  - La última repisa de cada año, si no está llena, se completa con el segundo adorno (la planta, si no se ha elegido otro); el primero (el gato) aparece una sola vez, en la primera que tiene un solo libro. Un libro sin portada (o con la portada rota) muestra su título sobre el color del perfil.
+
+**Decorar mi biblioteca (migración 076)** — desde el botón "Decorar" de la propia biblioteca (`/perfil/biblioteca/decorar`, `DecorarScreen`) cada persona elige un papel tapiz, dos adornos y una repisa, con una vista previa que queda a la vista al bajar. Todos los que entran a esa biblioteca la ven así.
+
+  - Se guarda en `profiles.library_paper`, `library_shelf` y `library_ornaments` (vacío = lo de siempre: liso, clásica, gato y planta). El color es el mismo del Perfil: cambiarlo acá lo cambia allá, y solo se guarda si se tocó.
+  - Si alguien eligió adornos y en su librero no hay una repisa con lugar para los dos, se suma una al final solo para ellos.
+  - **Agregar un modelo** no requiere migración: se suma a su lista en `src/lib/libraryDecor.js` y se dibuja. Un papel es un SVG de un solo color en `src/components/libraryPapers/` más su línea en `libraryPage.css`; una repisa, sus reglas `[data-shelf]`; un adorno, su dibujo en `libraryOrnaments.jsx`.
+  - Sin la 076 la biblioteca se ve como siempre y no aparece "Decorar".
 
 **Fechas de lectura y Recuento del año (migración 047)**, al estilo del "Year in Books" de Goodreads: cada libro de Mi Biblioteca puede tener cuándo se empezó y cuándo se terminó, y desde ahí se entra a una pantalla nueva con el resumen de cuántos se terminaron en cada año.
 
@@ -311,7 +318,7 @@ Inicio cuenta cuándo alguien empieza o termina un libro: la portada a todo el a
 
 El Perfil es una etiqueta de libro (`PerfilScreen.jsx`, `profilePage.css`): foto, nombre, usuario, frase y números en un marco; debajo, Seguir (en el de otra persona), los libros leídos, publicar (en el propio) y las publicaciones. Reemplaza a la estantería con el avatar encima; las acciones son las mismas.
 
-- **El color**: hay ocho combinaciones (`src/lib/profileColors.js`, colores en `profilePage.css`). Quien no elige recibe siempre la misma, según el id de su cuenta, y todos la ven igual. Se cambia en "Editar perfil", con vista previa al instante; se guarda en `profiles.profile_color` (vacío = automático).
+- **El color**: hay ocho combinaciones (`src/lib/profileColors.js`, colores en `profileColors.css`). Quien no elige recibe siempre la misma, según el id de su cuenta, y todos la ven igual. Se cambia en "Editar perfil", con vista previa al instante; se guarda en `profiles.profile_color` (vacío = automático).
 - **Agregar un color**: sumarlo al final de la lista y su línea en el CSS. No requiere migración, y el reparto automático no cambia.
 - **Sin la 075** el Perfil se ve igual, con el color automático, y "Editar perfil" no ofrece cambiarlo.
 

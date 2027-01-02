@@ -1,13 +1,34 @@
 /* Mi biblioteca como un librero (BibliotecaScreen.jsx), con el color del
-   Perfil de su dueño (profileColors.css). Tres piezas que se pueden cambiar
-   por separado: la pared (.lb), la repisa (.lb-board) y los adornos
-   (libraryDecor.jsx). */
-.lb { --cream: #FFF8EC; position: relative; isolation: isolate; container-type: inline-size; padding-bottom: 20px; background: var(--pf-bg); color: var(--cream); }
+   Perfil de su dueño (profileColors.css) y lo que haya elegido en "Decorar"
+   (DecorarScreen.jsx): el papel de la pared ([data-paper]), la repisa
+   ([data-shelf]) y los adornos (libraryOrnaments.jsx). */
+.lb { --cream: #FFF8EC; --leaf: var(--pf-accent); --leaf-light: var(--cream); position: relative; isolation: isolate; container-type: inline-size; padding-bottom: 20px; background: var(--pf-bg); color: var(--cream); }
 .lb :is(a, button):focus-visible { outline: 3px solid var(--pf-accent); outline-offset: 2px; }
+@supports (color: color-mix(in srgb, red, blue)) {
+  .lb { --leaf: color-mix(in srgb, var(--pf-line) 52%, var(--cream)); --leaf-light: color-mix(in srgb, var(--pf-line) 30%, var(--cream)); }
+}
+
+/* ---------- Papel tapiz: un dibujo de un solo color, usado como máscara ---------- */
+.lb-wall { display: none; position: absolute; inset: 0; z-index: -1; background: var(--pf-line); opacity: .42; pointer-events: none; -webkit-mask: var(--paper) 50% 0; mask: var(--paper) 50% 0; }
+[data-paper="abanicos"] { --paper: url('./libraryPapers/abanicos.svg'); }
+[data-paper="botanico"] { --paper: url('./libraryPapers/botanico.svg'); }
+[data-paper="lunas"] { --paper: url('./libraryPapers/lunas.svg'); }
+[data-paper="copihues"] { --paper: url('./libraryPapers/copihues.svg'); }
+[data-paper]:not([data-paper="liso"]) > .lb-wall { display: block; }
+/* Sobre el dibujo, las fechas van más claras para leerse bien. */
+[data-paper]:not([data-paper="liso"]) .lb-date { color: var(--leaf-light); }
+[data-paper]:not([data-paper="liso"]) .lb-filters button:not([aria-pressed="true"]) { background: var(--pf-bg); }
+
+/* El papel sigue hasta la barra de abajo (70px, AppShell.jsx), aunque haya
+   pocos libros. */
+.lb:has(> .lb-top) { min-height: calc(100dvh - 140px - env(safe-area-inset-bottom, 8px)); }
+.lb:has(> .lb-top) > .lb-wall { bottom: calc(-70px - env(safe-area-inset-bottom, 8px)); }
 
 /* ---------- Encabezado ---------- */
 .lb-top { position: relative; padding: 11px 16px 0; }
 .lb-lamp { position: absolute; top: 0; right: 6px; width: min(92px, 23.5cqw); }
+.lb-back { display: flex; align-items: center; gap: 8px; }
+.lb-pill { min-height: 44px; padding: 0 18px; display: flex; align-items: center; border-radius: 99px; background: rgba(0, 0, 0, .3); font-size: 16px; font-weight: 700; }
 /* IconButton y Button traen sus estilos en línea. */
 .lb-back > button { width: 44px !important; height: 44px !important; border: 0 !important; background: rgba(0, 0, 0, .3) !important; color: inherit !important; }
 .lb-title { width: calc(100% - min(92px, 23.5cqw)); margin: 20px 0 0; font: 400 min(46px, calc((76.5cqw - 32px) / 5.75))/1 var(--font-display); overflow-wrap: anywhere; }
@@ -24,6 +45,21 @@
 .lb-row { position: relative; margin: 0 8px; padding: 0 12px 22px; display: grid; grid-template-columns: repeat(3, var(--col)); column-gap: 16px; }
 .lb-board { position: absolute; top: var(--tall); left: 0; right: 0; height: 17px; border-radius: 2px; background: linear-gradient(transparent 12px, rgba(0, 0, 0, .2) 12px), var(--pf-accent); box-shadow: 0 10px 14px rgba(0, 0, 0, .28); }
 .lb-label { position: absolute; z-index: 2; left: 12px; top: -7px; margin: 0; padding: 5px 12px 6px; border-radius: 3px; background: var(--cream); color: var(--pf-ink); font: 400 20px/1 var(--font-display); white-space: nowrap; box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+/* Madera: igual en todos los colores. */
+[data-shelf="madera"] .lb-board { height: 20px; background: linear-gradient(transparent 14px, rgba(50, 20, 0, .42) 14px), repeating-linear-gradient(91deg, transparent 0 46px, rgba(80, 38, 8, .28) 46px 48px, transparent 48px 113px, rgba(80, 38, 8, .2) 113px 114px), linear-gradient(transparent 4px, rgba(80, 38, 8, .3) 4px 5px, transparent 5px 9px, rgba(80, 38, 8, .22) 9px 10px, transparent 10px), #D69A5B; }
+[data-shelf="madera"] .lb-label { top: 0; }
+/* Ménsulas: una tabla delgada con dos soportes; el letrero cuelga. */
+.lb-brackets { display: none; }
+[data-shelf="mensulas"] .lb-board { height: 9px; background: var(--pf-accent); }
+[data-shelf="mensulas"] .lb-brackets { display: flex; justify-content: space-between; position: absolute; top: 8px; left: 6px; right: 6px; }
+.lb-brackets svg { width: 30px; height: 32px; }
+.lb-brackets svg + svg { transform: scaleX(-1); }
+[data-shelf="mensulas"] .lb-label { left: 42px; top: 9px; }
+[data-shelf="mensulas"] .lb-info { padding-top: 46px; }
+/* Moldura: una cornisa crema con dentículos. */
+[data-shelf="moldura"] .lb-board { left: -2px; right: -2px; height: 26px; border-radius: 0; background: linear-gradient(var(--cream) 6px, transparent 6px 16px, var(--cream) 16px 21px, var(--pf-accent) 21px), repeating-linear-gradient(90deg, var(--cream) 0 9px, var(--pf-accent) 9px 16px); box-shadow: 0 12px 12px rgba(0, 0, 0, .25); }
+[data-shelf="moldura"] .lb-label { top: 0; border: 1.5px solid var(--pf-ink); }
+
 .lb-book { position: relative; min-width: 0; }
 /* El botón de editar cubre el libro entero; la × va por encima. */
 .lb-edit { position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -39,8 +75,7 @@
 .lb-info > .lb-date { color: var(--pf-accent); }
 .lb-remove { position: absolute; z-index: 2; top: -20px; right: -20px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .lb-remove span { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(20, 14, 20, .82); }
-.lb-decor { height: var(--tall); display: flex; align-items: flex-end; justify-content: flex-end; gap: 8%; pointer-events: none; }
-.lb-decor svg { flex: none; }
-.lb-cat { width: calc(var(--col) * .96); }
-.lb-plant { width: calc(var(--col) * .84); }
+.lb-decor { height: var(--tall); display: flex; align-items: flex-end; justify-content: flex-end; gap: 6%; pointer-events: none; }
+.lb-decor.is-alone { grid-column: 1 / -1; justify-content: center; margin-bottom: 24px; }
+.lb-ornament { flex: none; width: calc(var(--col) * var(--w)); height: auto; }
 .lb-empty { margin: 0; padding: 40px 20px 20px; font-size: 16px; line-height: 1.4; text-align: center; }

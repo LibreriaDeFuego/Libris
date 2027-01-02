@@ -310,4 +310,8 @@ select 'Migración 074 — avisos de lectura (reading_notices y reading_feed)',
 union all
 select 'Migración 075 — color del perfil (profiles.profile_color)',
        case when exists (select 1 from information_schema.columns where table_name = 'profiles' and column_name = 'profile_color')
+            then 'OK' else 'FALTA' end
+union all
+select 'Migración 076 — decorado de Mi biblioteca (profiles.library_*)',
+       case when (select count(*) from information_schema.columns where table_name = 'profiles' and column_name in ('library_paper', 'library_shelf', 'library_ornaments')) = 3
             then 'OK' else 'FALTA' end;

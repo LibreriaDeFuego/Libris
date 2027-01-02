@@ -8,9 +8,10 @@ import { Icon } from '@/design-system/components/core/Icon.jsx';
 import { AddPersonalBookForm } from '@/components/AddPersonalBookForm';
 import { EditPersonalBookForm } from '@/components/EditPersonalBookForm';
 import { EditClubBookDatesForm } from '@/components/EditClubBookDatesForm';
-import { Cat, Lamp, Plant } from '@/components/libraryDecor';
+import { BookCover, Shelf } from '@/components/LibraryShelf';
+import { Lamp, Ornament } from '@/components/libraryOrnaments';
 import { deletePersonalBook } from '@/app/actions/library';
-import { finishedYear, formatDateRange } from '@/lib/bookDates';
+import { formatDateRange, groupBooks } from '@/lib/bookDates';
 import '@/components/profileColors.css';
 import '@/components/libraryPage.css';
 
@@ -20,18 +21,6 @@ const FILTERS = [
   { id: 'personal', label: 'Agregados por mí' },
 ];
 
-// Cada año, su repisa. Con fecha de inicio y sin la de fin, se está leyendo;
-// sin ninguna de las dos no se sabe, y va al final.
-function groupBooks(books) {
-  const groups = new Map();
-  for (const book of books) {
-    const label = finishedYear(book)?.toString() ?? (book.started_at ? 'Leyendo ahora' : 'Sin fecha');
-    groups.set(label, [...(groups.get(label) ?? []), book]);
-  }
-  const rank = (label) => (label === 'Leyendo ahora' ? Infinity : label === 'Sin fecha' ? -Infinity : Number(label));
-  return [...groups].sort(([a], [b]) => (rank(a) < rank(b) ? 1 : -1));
-}
-
 const BOOKS_PER_ROW = 3;
 const toRows = (books) => Array.from({ length: Math.ceil(books.length / BOOKS_PER_ROW) }, (_, i) => books.slice(i * BOOKS_PER_ROW, (i + 1) * BOOKS_PER_ROW));
 
@@ -40,7 +29,6 @@ const toRows = (books) => Array.from({ length: Math.ceil(books.length / BOOKS_PE
 // si es de un club, solo las fechas. Quitar solo existe para lo agregado a
 // mano — una reseña de club se administra desde el club.
 function Book({ book, isOwn, onDelete, onEdit }) {
-  const [coverFailed, setCoverFailed] = useState(false);
   const dateLabel = formatDateRange(book.started_at, book.finished_at);
 
   return (
@@ -48,12 +36,7 @@ function Book({ book, isOwn, onDelete, onEdit }) {
       {isOwn && <button type="button" className="lb-edit" aria-label={`Editar "${book.title}"`} onClick={onEdit} />}
       <div className="lb-stand">
         <div className="lb-cover">
-          {book.cover_url && !coverFailed ? (
-            // eslint-disable-next-line @next/next/no-img-element -- portada subida por la gente, sin un tamaño conocido de antemano.
-            <img src={book.cover_url} alt="" loading="lazy" onError={() => setCoverFailed(true)} />
-          ) : (
-            <div className="lb-nocover" aria-hidden="true"><span>{book.title}</span></div>
-          )}
+          <BookCover book={book} />
           {isOwn && book.source === 'personal' && (
             <button type="button" className="lb-remove" aria-label={`Quitar "${book.title}" de mi biblioteca`} onClick={onDelete}>
               <span><Icon name="x" size={14} color="#fff" /></span>
@@ -66,15 +49,6 @@ function Book({ book, isOwn, onDelete, onEdit }) {
         {book.author && <span>{book.author}</span>}
         {dateLabel && <span className="lb-date">{dateLabel}</span>}
       </div>
-    </div>
-  );
-}
-
-function Shelf({ label, children }) {
-  return (
-    <div className="lb-row">
-      <div className="lb-board">{label && <h2 className="lb-label">{label}</h2>}</div>
-      {children}
     </div>
   );
 }
@@ -103,17 +77,23 @@ export function BibliotecaScreen({ profile, isOwn, booksRead }) {
   }
 
   const groups = groupBooks(visible);
-  // El gato aparece una sola vez, en la primera repisa con lugar.
-  const catLabel = groups.find(([, books]) => books.length % BOOKS_PER_ROW === 1)?.[0];
+  // El primer adorno aparece una sola vez, en la primera repisa con lugar
+  // para los dos; el segundo, en todas las que tengan espacio. Si alguien los
+  // eligió y no caben juntos en ninguna, se suma una repisa al final.
+  const { paper, shelf, ornaments: [first, second], choseOrnaments, canDecorate } = profile.decor;
+  const firstLabel = groups.find(([, books]) => books.length % BOOKS_PER_ROW === 1)?.[0];
+  const both = <Shelf><div className="lb-decor is-alone"><Ornament id={first} /><Ornament id={second} /></div></Shelf>;
 
   return (
-    <div className="lb" data-pf={profile.color}>
+    <div className="lb" data-pf={profile.color} data-paper={paper} data-shelf={shelf}>
+      <div className="lb-wall" />
       <div className="lb-top">
         <Lamp />
         <div className="lb-back">
           <IconButton aria-label="Volver" onClick={() => router.back()}>
             <Icon name="arrow-left" size={20} />
           </IconButton>
+          {isOwn && canDecorate && <Link href="/perfil/biblioteca/decorar" className="lb-pill">Decorar</Link>}
         </div>
         <h1 className={`lb-title${isOwn ? '' : ' is-long'}`}>{isOwn ? 'Mi biblioteca' : `Biblioteca de ${profile.display_name}`}</h1>
         <p className="lb-count">{booksRead.length} {booksRead.length === 1 ? 'libro' : 'libros'}</p>
@@ -137,7 +117,7 @@ export function BibliotecaScreen({ profile, isOwn, booksRead }) {
 
       {groups.length === 0 && (
         <div className="lb-group">
-          <Shelf><div className="lb-decor" style={{ gridColumn: '1 / -1' }}><Cat /><Plant /></div></Shelf>
+          {both}
           <p className="lb-empty">{isOwn ? 'Todavía no tienes libros acá.' : 'Todavía no tiene libros acá.'}</p>
         </div>
       )}
@@ -150,14 +130,16 @@ export function BibliotecaScreen({ profile, isOwn, booksRead }) {
               ))}
               {row.length < BOOKS_PER_ROW && (
                 <div className="lb-decor" style={{ gridColumn: `${row.length + 1} / -1` }}>
-                  {row.length === 1 && label === catLabel && <Cat />}
-                  <Plant />
+                  {row.length === 1 && label === firstLabel && <Ornament id={first} />}
+                  <Ornament id={second} />
                 </div>
               )}
             </Shelf>
           ))}
         </section>
       ))}
+
+      {groups.length > 0 && choseOrnaments && !firstLabel && <div className="lb-group">{both}</div>}
 
       {editingBook && editingBook.source === 'personal' && (
         <EditPersonalBookForm book={editingBook} onClose={() => setEditingBook(null)} />
